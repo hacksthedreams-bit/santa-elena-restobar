@@ -34,7 +34,7 @@ let menu,
   categories = new Map(),
   productMap = new Map(),
   serverState = { stock: [], featured: [472, 426, 362, 205], hours: null, images: {} },
-  state = { category: 'all', sub: 'all', q: '' },
+  state = { category: 'all', sub: 'all', q: '', sort: 'rec', price: 'all' },
   saved = new Set(),
   compact = false,
   lastTrigger = null,
@@ -105,6 +105,32 @@ function matches(p) {
     .filter(Boolean)
     .every((t) => p.searchText.includes(t));
 }
+// Rangos de precio (CLP). Solo usan el precio publicado; los productos sin precio quedan fuera al filtrar.
+const PRICE_RANGES = {
+  bajo: { label: 'Hasta $4.990', test: (n) => n > 0 && n < 5000 },
+  medio: { label: '$5.000 a $9.990', test: (n) => n >= 5000 && n < 10000 },
+  alto: { label: '$10.000 o más', test: (n) => n >= 10000 },
+};
+const SORTS = {
+  rec: 'Orden de la carta',
+  asc: 'Precio: de menor a mayor',
+  desc: 'Precio: de mayor a menor',
+  az: 'Nombre: A a Z',
+};
+const priceOk = (p) => state.price === 'all' || !!PRICE_RANGES[state.price]?.test(p.price);
+// Ordena una copia: sin precio siempre al final.
+function sortList(list) {
+  if (state.sort === 'rec') return list;
+  const byName = (a, b) => a.name.localeCompare(b.name, 'es');
+  return [...list].sort((a, b) => {
+    if (state.sort === 'az') return byName(a, b);
+    const pa = a.price > 0 ? a.price : null,
+      pb = b.price > 0 ? b.price : null;
+    if (pa === null || pb === null) return pa === pb ? byName(a, b) : pa === null ? 1 : -1;
+    return (state.sort === 'asc' ? pa - pb : pb - pa) || byName(a, b);
+  });
+}
+const filtersActive = () => state.price !== 'all' || state.sort !== 'rec';
 function visible() {
   return products.filter(
     (p) =>
@@ -113,6 +139,7 @@ function visible() {
         (state.category === 'guardados' && saved.has(p.id)) ||
         groupFor(p)?.id === state.category) &&
       (state.sub === 'all' || String(p.productCategoryId) === state.sub) &&
+      priceOk(p) &&
       matches(p),
   );
 }
@@ -131,6 +158,8 @@ function writeURL(push = false) {
     categoria: state.category === 'all' ? '' : state.category,
     tipo: state.sub === 'all' ? '' : state.sub,
     q: state.q,
+    precio: state.price === 'all' ? '' : state.price,
+    orden: state.sort === 'rec' ? '' : state.sort,
   })) {
     if (v) u.searchParams.set(k, v);
     else u.searchParams.delete(k);
@@ -144,7 +173,20 @@ function readURL() {
   state.q = (u.searchParams.get('q') || '').slice(0, 200);
   const t = u.searchParams.get('tipo');
   state.sub = t && GROUPS.find((g) => g.id === state.category)?.cats.includes(+t) ? t : 'all';
+  const pr = u.searchParams.get('precio'),
+    so = u.searchParams.get('orden');
+  state.price = Object.hasOwn(PRICE_RANGES, pr) ? pr : 'all';
+  state.sort = Object.hasOwn(SORTS, so) ? so : 'rec';
   $('#search').value = state.q;
+  syncFilters();
+}
+// Refleja el estado de precio y orden en los controles.
+function syncFilters() {
+  $('#sort').value = state.sort;
+  document
+    .querySelectorAll('[data-price]')
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.price === state.price)));
+  $('#clear-filters').hidden = !filtersActive();
 }
 // La versión estática (GitHub Pages) no tiene servidor: stock, horarios y fotos del panel no están activos.
 const STATIC_MODE = !!document.querySelector('meta[name="se-static"]');
@@ -164,8 +206,9 @@ function choose(c) {
   scrollResults();
 }
 function reset() {
-  state = { category: 'all', sub: 'all', q: '' };
+  state = { category: 'all', sub: 'all', q: '', sort: 'rec', price: 'all' };
   $('#search').value = '';
+  syncFilters();
   writeURL(true);
   render();
   scrollResults();
@@ -232,26 +275,30 @@ function renderFeatured() {
   $('#featured-products').innerHTML = serverState.featured
     .map((id) => productMap.get(id))
     .filter(Boolean)
-    .map(productCard)
+    // Bajo el h2 de la sección, el nombre de cada ficha es un h3 (sin saltar niveles).
+    .map((p) => productCard(p).replace('<h4>', '<h4 aria-level="3">'))
     .join('');
   $('#favoritos').hidden = !serverState.featured.length;
 }
 function render() {
   if (!menu) return;
-  const list = visible();
+  const list = sortList(visible());
   document
     .querySelectorAll('[data-category]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.category === state.category)));
   centerActiveChip();
+  syncFilters();
+  $('#suggest').hidden = !!state.q;
   $('#clear-search').hidden = !state.q;
+  const filtered = state.q || state.price !== 'all';
   $('#result-count').textContent =
-    `${list.length} ${list.length === 1 ? 'producto' : 'productos'}${state.q ? (list.length === 1 ? ' encontrado' : ' encontrados') : ''}`;
+    `${list.length} ${list.length === 1 ? 'producto' : 'productos'}${filtered ? (list.length === 1 ? ' encontrado' : ' encontrados') : ''}`;
   $('#selected-label').textContent = categoryTitle();
   subNav();
   const box = $('#menu-content');
   box.setAttribute('aria-busy', 'false');
   if (!list.length) {
-    box.innerHTML = `<div class="empty"><h3>${state.category === 'guardados' ? 'TUS FAVORITOS, A UN TOQUE.' : 'NO ENCONTRAMOS COINCIDENCIAS'}</h3><p>${state.category === 'guardados' ? 'Toca el corazón de cualquier producto para guardarlo en este dispositivo.' : 'Prueba con otra palabra o vuelve a toda la carta.'}</p><button class="button primary" data-reset>Explorar toda la carta</button></div>`;
+    box.innerHTML = `<div class="empty"><h3>${state.category === 'guardados' && !saved.size ? 'TUS FAVORITOS, A UN TOQUE.' : 'NO ENCONTRAMOS COINCIDENCIAS'}</h3><p>${state.category === 'guardados' && !saved.size ? 'Toca el corazón de cualquier producto para guardarlo en este dispositivo.' : state.price !== 'all' ? 'Prueba con otro rango de precio, otra palabra o vuelve a toda la carta.' : 'Prueba con otra palabra o vuelve a toda la carta.'}</p><button class="button primary" data-reset>Explorar toda la carta</button></div>`;
     return;
   }
   if (['favoritos', 'guardados'].includes(state.category)) {
@@ -560,6 +607,39 @@ $('#category-chips').addEventListener('keydown', (e) => {
   e.preventDefault();
   chips[(to + chips.length) % chips.length].focus();
 });
+// Filtro de precio, orden y sugerencias de búsqueda.
+function applyFilters() {
+  writeURL();
+  render();
+}
+$('#price-filter').onclick = (e) => {
+  const b = e.target.closest('[data-price]');
+  if (!b) return;
+  // Volver a tocar el rango activo lo quita.
+  state.price = state.price === b.dataset.price ? 'all' : b.dataset.price;
+  applyFilters();
+};
+$('#sort').onchange = (e) => {
+  state.sort = Object.hasOwn(SORTS, e.target.value) ? e.target.value : 'rec';
+  applyFilters();
+};
+$('#clear-filters').onclick = () => {
+  state.price = 'all';
+  state.sort = 'rec';
+  applyFilters();
+  $('#sort').focus();
+};
+$('#suggest').onclick = (e) => {
+  const b = e.target.closest('[data-suggest]');
+  if (!b) return;
+  state.q = b.dataset.suggest;
+  state.category = 'all';
+  state.sub = 'all';
+  $('#search').value = state.q;
+  writeURL(true);
+  render();
+  scrollResults();
+};
 $('#subcategories').onclick = (e) => {
   const b = e.target.closest('[data-sub]');
   if (b) {
@@ -583,6 +663,11 @@ document.addEventListener('click', (e) => {
     showProduct(open.dataset.open || open.dataset.heroProduct);
   }
   if (e.target.closest('[data-reset]')) reset();
+  const go = e.target.closest('[data-go-category]');
+  if (go) {
+    e.preventDefault();
+    choose(go.dataset.goCategory);
+  }
   if (e.target.closest('[data-go-featured]')) {
     e.preventDefault();
     choose('favoritos');
@@ -763,7 +848,70 @@ $('#cart-send').addEventListener('click', (e) => {
 
 // ── Galería de la carta ────────────────────────────────────────────────────
 // Solo productos con imagen publicada por el restaurante.
-const GALLERY_IDS = [426, 235, 253, 265, 362, 400, 242, 244, 261, 254, 249, 239];
+// ── Reserva por WhatsApp ───────────────────────────────────────────────────
+// No reserva nada: arma un mensaje con la solicitud y lo abre en WhatsApp para que el equipo confirme.
+const rsSend = $('#reserve-send'),
+  rsError = $('#reserve-error'),
+  rsLong = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
+  rsToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
+function reserveData() {
+  const v = (id) => $(id).value.trim();
+  return {
+    name: v('#rs-name').replace(/\s+/g, ' ').slice(0, 60),
+    date: v('#rs-date'),
+    time: v('#rs-time'),
+    people: Number(v('#rs-people')),
+    reason: v('#rs-reason'),
+    note: v('#rs-note').replace(/\s+/g, ' ').slice(0, 240),
+  };
+}
+// Devuelve el primer problema (campo + texto) o null si la solicitud está completa.
+function reserveProblem(d) {
+  if (!d.name) return ['#rs-name', 'Escribe tu nombre para que el equipo sepa a quién responder.'];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || Number.isNaN(Date.parse(d.date)))
+    return ['#rs-date', 'Elige la fecha en que te gustaría venir.'];
+  if (d.date < rsToday()) return ['#rs-date', 'La fecha ya pasó: elige hoy o un día futuro.'];
+  if (!/^\d{2}:\d{2}$/.test(d.time)) return ['#rs-time', 'Indica una hora aproximada.'];
+  if (!Number.isInteger(d.people) || d.people < 1 || d.people > 60)
+    return ['#rs-people', 'Indica entre 1 y 60 personas. Para más, cuéntanos en los comentarios.'];
+  return null;
+}
+function reserveMessage(d) {
+  const day = rsLong.format(new Date(d.date + 'T12:00:00Z'));
+  return [
+    'Hola Santa Elena Restobar 👋 Quisiera solicitar una reserva desde la carta digital:',
+    '',
+    `• Nombre: ${d.name}`,
+    `• Fecha: ${day.charAt(0).toUpperCase() + day.slice(1)}`,
+    `• Hora aproximada: ${d.time}`,
+    `• Personas: ${d.people}`,
+    d.reason ? `• Motivo: ${d.reason}` : null,
+    d.note ? `• Comentarios: ${d.note}` : null,
+    '',
+    '¿Me confirman disponibilidad? Gracias.',
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
+}
+function updateReserve() {
+  const d = reserveData();
+  rsSend.href = reserveProblem(d) ? '#' : waLink(reserveMessage(d));
+  if (!rsError.hidden && !reserveProblem(d)) rsError.hidden = true;
+}
+$('#reserve-form').addEventListener('input', updateReserve);
+$('#reserve-form').addEventListener('submit', (e) => e.preventDefault());
+rsSend.addEventListener('click', (e) => {
+  const problem = reserveProblem(reserveData());
+  if (!problem) return;
+  e.preventDefault();
+  rsError.textContent = problem[1];
+  rsError.hidden = false;
+  $(problem[0]).focus();
+});
+$('#rs-date').min = rsToday();
+updateReserve();
+
+const GALLERY_IDS =[426, 235, 253, 265, 362, 400, 242, 244, 261, 254, 249, 239];
 function renderGallery() {
   const track = $('#gallery-track');
   if (!track) return;
