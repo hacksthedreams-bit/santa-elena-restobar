@@ -53,3 +53,11 @@ La rama `gh-pages` contiene una versión **estática** de la interfaz (`npm run 
 - **SEO y redes:** `build-pages.mjs --domain` agrega canonical, Open Graph, imagen para compartir (`assets/og-image.jpg`) y datos estructurados de restaurante (solo nombre, dirección, coordenadas, menú e Instagram; sin horarios ni teléfono porque no están confirmados).
 - **Apertura a buscadores (pendiente de aprobación):** `npm run build:pages:publico` genera la versión sin `noindex`, con `robots.txt` abierto, `sitemap.xml` y el pie sin la palabra “demostración”. No usarlo hasta que el restaurante lo apruebe y confirme los horarios.
 
+
+## Tercera tanda de mejoras (11 de diciembre de 2026)
+
+- **Filtros y orden:** bajo la búsqueda hay un filtro de precio (hasta $4.990, $5.000 a $9.990, $10.000 o más), un selector de orden (carta, precio ascendente o descendente, A–Z) y sugerencias de búsqueda. Todo se refleja en la URL (`?precio=…&orden=…`), por lo que se puede compartir. Solo usa precios publicados; no clasifica productos por dieta ni ingredientes.
+- **Reservas:** la sección `#reservas` arma un mensaje de WhatsApp con nombre, fecha, hora aproximada, personas, motivo y comentarios. Valida los campos, no confirma nada y no guarda datos. Es una solicitud que el equipo debe confirmar.
+- **Accesibilidad:** áreas táctiles de al menos 44 px, jerarquía de títulos sin saltos en “Favoritos de la casa”, enlaces de texto subrayados y campos con etiquetas.
+- **Calidad:** `npm run quality` (`scripts/quality-check.mjs`) revisa sin dependencias el HTML, la CSP (sin estilos ni scripts en línea), ids y referencias, etiquetas de formularios, alt y tamaño de imágenes, enlaces externos, recursos existentes y la integridad de la carta. Forma parte de `npm run check`.
+- **Lanzamiento público:** `LANZAMIENTO.md` lista lo que debe aprobar el restaurante y los pasos para abrir el sitio; `npm run prelaunch` muestra el estado actual (qué está listo, qué falta y qué revisar).

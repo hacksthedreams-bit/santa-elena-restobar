@@ -12,8 +12,10 @@
     "polish:menu": "node scripts/copy.mjs",
     "build:pages:publico": "node scripts/build-pages.mjs --domain santaelenarestobar.cl --public",
     "thumbs": "python scripts/make-thumbs.py",
+    "quality": "node scripts/quality-check.mjs",
+    "prelaunch": "node scripts/prelaunch.mjs",
     "pretest": "npm run build",
-    "check": "npm test && npm run validate"
+    "check": "npm test && npm run validate && npm run quality"
   },
   "version": "2.0.0",
   "description": "Carta digital privada de Santa Elena Restobar · Bombvstic",

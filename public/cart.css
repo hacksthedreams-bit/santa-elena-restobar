@@ -147,7 +147,7 @@
 .gallery-tile:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
 
 /* Secciones bajo el pliegue: el navegador las pinta cuando se acercan. */
-#nosotros, #horarios, #visitanos, #redes, #galeria { content-visibility: auto; contain-intrinsic-size: auto 620px; }
+#nosotros, #reservas, #horarios, #visitanos, #redes, #galeria { content-visibility: auto; contain-intrinsic-size: auto 620px; }
 
 @media (max-width: 760px) {
   .gallery-track { --gutter: 18px; }
@@ -169,3 +169,66 @@
   .add-button, .gallery-tile, .gallery-tile img { transition: none; }
   .gallery-tile:hover, .gallery-tile:hover img { transform: none; }
 }
+
+/* ── Filtros, orden y sugerencias ─────────────────────────────────────── */
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 4px 0 14px; }
+.price-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filter-label { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #cfc4be; margin-right: 2px; }
+.price-filter button,
+.suggest button { min-height: 44px; padding: 8px 16px; border: 1px solid #66525c; border-radius: 999px; background: #262127; color: #eee5df; font-size: 14px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.price-filter button:hover,
+.suggest button:hover { border-color: #b68b5a; background: #33262d; }
+.price-filter button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #1c1616; font-weight: 700; }
+.price-filter button:focus-visible,
+.suggest button:focus-visible,
+.sort-box select:focus-visible,
+.clear-filters:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.filter-side { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.sort-box { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #cfc4be; }
+.sort-box select { min-height: 44px; padding: 0 36px 0 14px; border: 1px solid #66525c; border-radius: 10px; background: #262127 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23dfbe86' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 13px center / 12px; color: #eee5df; font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; appearance: none; cursor: pointer; }
+.clear-filters { min-height: 44px; padding: 0 12px; background: transparent; color: var(--gold); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.suggest[hidden], .clear-filters[hidden] { display: none; }
+
+/* ── Reservas ─────────────────────────────────────────────────────────── */
+.reserve-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(24px, 5vw, 64px); align-items: start; padding: clamp(40px, 6vw, 80px) 0; border-top: 1px solid var(--line); }
+.reserve-copy h2 { margin: 8px 0 14px; font: 700 clamp(34px, 5vw, 58px) / 1 BarlowTitle, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.5px; }
+.reserve-copy h2 em { font-style: normal; color: var(--gold); }
+.reserve-copy > p { margin: 0 0 16px; color: #d6ccc6; max-width: 46ch; }
+.reserve-points { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+.reserve-points li { position: relative; padding-left: 22px; font-size: 14.5px; color: #cfc4be; }
+.reserve-points li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.reserve-form { display: grid; gap: 14px; padding: clamp(18px, 3vw, 28px); border: 1px solid #3b3437; border-radius: 20px; background: linear-gradient(160deg, #211b1f, #171416); }
+.reserve-form .field { display: grid; gap: 6px; min-width: 0; }
+.reserve-form .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.reserve-form label { font-size: 13px; color: #d6ccc6; }
+.reserve-form input,
+.reserve-form select,
+.reserve-form textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #5b4c55; border-radius: 12px; background: #151214; color: var(--white); font: inherit; font-size: 15px; color-scheme: dark; }
+.reserve-form textarea { min-height: 76px; resize: vertical; }
+.reserve-form input:focus-visible,
+.reserve-form select:focus-visible,
+.reserve-form textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.reserve-error { margin: 0; padding: 10px 14px; border-radius: 10px; background: #3a1620; border: 1px solid #b4546d; color: #ffd9e0; font-size: 14px; }
+.reserve-error[hidden] { display: none; }
+.reserve-help { margin: 0; font-size: 13px; color: #bdb1ab; }
+#reserve-send { width: 100%; margin: 0; }
+@media (max-width: 900px) {
+  .reserve-section { grid-template-columns: 1fr; }
+  .filter-row { align-items: stretch; }
+  .filter-side { justify-content: space-between; }
+}
+@media (max-width: 520px) {
+  .reserve-form .field-pair { grid-template-columns: 1fr; }
+  /* En móvil, precio y sugerencias son una sola fila deslizable para no robar alto a la carta. */
+  .price-filter, .suggest { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -18px; padding-inline: 18px; }
+  .price-filter::-webkit-scrollbar, .suggest::-webkit-scrollbar { display: none; }
+  .price-filter > *, .suggest > * { flex: none; }
+  .filter-row { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  .filter-side { width: 100%; }
+}
+
+/* ── Accesibilidad: áreas táctiles de al menos 44 px ──────────────────── */
+.icon-button { min-width: 44px; }
+.text-link { padding-block: 13px; border-bottom: 0; text-decoration: underline; text-decoration-color: #8a7a62; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.text-link:hover { text-decoration-color: var(--gold); }
