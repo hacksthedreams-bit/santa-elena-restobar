@@ -53,8 +53,8 @@ def og_image() -> None:
     from PIL import ImageChops
     base = ImageChops.add(base, glow)
 
-    # Foto principal en arco (Tabla La Segunda).
-    photo = Image.open(ASSETS / '472.webp').convert('RGB')
+    # Foto principal en arco (Tabla La Picadera: sin alcohol a la vista).
+    photo = Image.open(ASSETS / 'ambient-food-425.webp').convert('RGB')
     ph = 540
     pw = round(ph * 0.78)
     photo = photo.resize((round(photo.width * ph / photo.height), ph), Image.LANCZOS)

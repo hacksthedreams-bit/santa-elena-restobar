@@ -1,0 +1,16 @@
+{
+  "_ayuda": "Datos legales del restaurante. Completar con lo que entregue el dueño y ejecutar: npm run legal. No inventar: un campo vacío aparece como pendiente y bloquea la versión pública.",
+  "nombreFantasia": "Santa Elena Restobar",
+  "razonSocial": "",
+  "rut": "",
+  "domicilioLegal": "",
+  "representanteLegal": "",
+  "correo": "",
+  "telefono": "+56 9 6711 9121",
+  "direccionLocal": "Fundo Santa Elena Lote 21, Batuco, Lampa, Región Metropolitana",
+  "preciosIncluyenIva": null,
+  "mediosDePago": "",
+  "plazoConservacionMensajes": "",
+  "version": "1.0",
+  "vigencia": "2026-12-23"
+}

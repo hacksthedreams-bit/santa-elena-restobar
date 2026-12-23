@@ -91,7 +91,7 @@ const refs = new Set();
 for (const m of html.matchAll(/\b(?:src|href)="((?!https?:|#|mailto:|tel:|\?|\/)[^"?#]+)/g)) refs.add(m[1]);
 for (const m of css.matchAll(/url\(\s*['"]?((?!data:|https?:)[^'")?#]+)/g)) refs.add(m[1]);
 for (const r of refs) if (!existsSync(join(dir, r))) err(`No existe el recurso referenciado: ${r}`);
-for (const css of ['style.css', 'upgrade.css', 'polish.css', 'cart.css'])
+for (const css of ['style.css', 'upgrade.css', 'polish.css', 'cart.css', 'fx.css'])
   if (!new RegExp(`href="${css.replace('.', '\\.')}(\\?[^"]*)?"`).test(html)) err(`index.html no enlaza ${css}.`);
 
 // ── Hojas de estilo: foco visible y movimiento reducido ──────────────────

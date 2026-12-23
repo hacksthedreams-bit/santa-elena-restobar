@@ -30,7 +30,20 @@ revisar('Instagram @santaelena_restobar: confirmar que es la cuenta oficial (no 
 revisar('WhatsApp +56 9 6711 9121: confirmar que es el número que atiende pedidos y reservas.');
 revisar('Fotos: las marcadas como ilustrativas/de referencia deberían reemplazarse por fotos reales del local cuando existan.');
 
-// 3. Piezas técnicas del lanzamiento público
+// 3. Cumplimiento legal (Chile)
+const negocio = JSON.parse(read('negocio.json'));
+const faltan = ['razonSocial', 'rut', 'domicilioLegal', 'representanteLegal', 'correo'].filter((k) => !negocio[k]);
+if (faltan.length) bloquea(`Identificación legal incompleta en negocio.json: ${faltan.join(', ')} (luego: npm run legal).`);
+else ok('Identificación legal completa.');
+if (negocio.preciosIncluyenIva === true) ok('El restaurante confirmó que los precios incluyen IVA.');
+else bloquea('Falta confirmar que los precios publicados incluyen IVA (Ley 19.496, art. 30): negocio.json → preciosIncluyenIva.');
+if (['privacidad.html', 'terminos.html'].every((f) => existsSync(join(root, 'public', f)))) ok('Política de privacidad y términos generados.');
+else bloquea('Faltan las páginas legales (npm run legal).');
+revisar('Un abogado debe revisar privacidad, términos (incluida la exclusión de retracto) y las advertencias de alcohol (tamaño y logo MINSAL en piezas publicitarias).');
+revisar('El local debe tener patente de alcoholes vigente, el aviso de alcohol en el local y una carta física además del QR.');
+revisar('Fotos de marcas ("Imagen de marca") y fotos generadas con IA: confirmar que se pueden usar comercialmente.');
+
+// 4. Piezas técnicas del lanzamiento público
 const og = join(root, 'public/assets/og-image.jpg');
 if (existsSync(og) && statSync(og).size > 10_000) ok('Imagen para compartir en redes (og-image.jpg) presente.');
 else bloquea('Falta public/assets/og-image.jpg (npm run thumbs).');

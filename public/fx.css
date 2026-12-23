@@ -1,0 +1,118 @@
+/* Iconos, movimiento y avisos legales. */
+
+/* ── Iconos ─────────────────────────────────────────── */
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.ic{width:1.1em;height:1.1em;flex:none;display:inline-block;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.chip .ic{width:17px;height:17px;margin-right:7px;color:var(--gold)}
+.chip[aria-pressed=true] .ic{color:inherit}
+.heart-button .ic{width:20px;height:20px}
+.heart-button[aria-pressed=true] .ic,.favorite-in-detail[aria-pressed=true] .ic{fill:currentColor}
+.favorite-in-detail .ic{margin-right:8px}
+.stepper button .ic{width:18px;height:18px}
+.add-button .ic{margin-right:6px}
+.cart-remove .ic,.dialog-close .ic,#clear-search .ic{width:20px;height:20px}
+.nav-toggle .ic{width:24px;height:24px}
+.group-heading h3 .ic{width:.95em;height:.95em;margin-right:12px;color:var(--gold)}
+.text-link .ic,.button .ic,.detail-button .ic{margin-left:4px;transition:transform .25s}
+.text-link:hover .ic,.button:hover .ic,.detail-button:hover .ic{transform:translate(2px,-2px)}
+
+/* ── Fotos ──────────────────────────────────────────── */
+.product-photo,.gallery-tile img{transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .5s,filter .4s}
+.fx-loading{background:linear-gradient(105deg,#201a1e 35%,#33262d 50%,#201a1e 65%) 0 0/260% 100%;animation:fx-shimmer 1.3s linear infinite}
+.fx-loading img{opacity:0}
+@keyframes fx-shimmer{from{background-position:100% 0}to{background-position:-60% 0}}
+@media (hover:hover){
+  .product{transition:transform .35s,box-shadow .35s,border-color .35s}
+  .product:hover{transform:translateY(-4px);box-shadow:0 18px 36px #0008;border-color:#8a6a55}
+  .product:hover .product-photo,.gallery-tile:hover img{transform:scale(1.07);filter:saturate(1.08) brightness(1.05)}
+  .category-thumb{transition:transform .35s}
+  .categories button:hover .category-thumb{transform:scale(1.09) rotate(-2deg)}
+}
+
+/* ── Entradas ───────────────────────────────────────── */
+.fx-card:not(.fx-in){opacity:0}
+.fx-card.fx-in{animation:fx-rise .6s cubic-bezier(.2,.7,.2,1) var(--fx-delay,0ms) backwards}
+@keyframes fx-rise{from{opacity:0;transform:translateY(22px) scale(.985)}}
+.hero2-main img{animation:fx-breathe 18s ease-in-out infinite alternate}
+@keyframes fx-breathe{to{transform:scale(1.07)}}
+dialog[open]{animation:fx-sheet .32s cubic-bezier(.2,.8,.2,1)}
+dialog[open]::backdrop{animation:fx-fade .32s}
+@keyframes fx-sheet{from{opacity:0;transform:translateY(28px) scale(.98)}}
+@keyframes fx-fade{from{opacity:0}}
+
+/* ── Cabecera ───────────────────────────────────────── */
+.header{transition:background-color .3s,box-shadow .3s}
+.header.is-scrolled{box-shadow:0 10px 30px #0007}
+.fx-progress{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--wine),var(--gold));transform:scaleX(0);transform-origin:left;pointer-events:none}
+.top-nav a[aria-current=true]{color:var(--gold);text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:2px}
+
+/* ── Respuesta al tocar ─────────────────────────────── */
+.button:active,.add-button:active,.chip:active,.stepper button:active{transform:scale(.96)}
+.fx-pop .ic{animation:fx-pop .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes fx-pop{0%{transform:scale(.6)}55%{transform:scale(1.35)}}
+.fx-bump{animation:fx-bump .45s}
+@keyframes fx-bump{40%{transform:scale(1.06)}}
+.fx-dot{position:fixed;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold);z-index:60;pointer-events:none}
+
+/* ── Foto a pantalla completa ───────────────────────── */
+.detail-zoom{position:relative;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in;color:inherit}
+.detail-zoom .zoom-badge{position:absolute;right:10px;bottom:10px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#191519d9;border:1px solid #766057}
+.detail-zoom .zoom-badge .ic{width:22px;height:22px}
+#zoom-dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh;cursor:zoom-out;color:var(--white)}
+#zoom-dialog::backdrop{background:#0b090bf2}
+#zoom-dialog figure{margin:0;text-align:center}
+#zoom-dialog img{display:block;width:auto;height:auto;max-width:96vw;max-height:88vh;margin:0 auto;border-radius:var(--radius)}
+#zoom-dialog figcaption{padding:10px;font-size:13px;color:var(--muted)}
+#zoom-dialog button{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid #766057;background:#191519ed;color:var(--white)}
+
+/* ── Advertencia de alcohol ─────────────────────────── */
+.alcohol-warning{display:flex;flex-direction:column;gap:2px;background:#000;color:#fff;border:2px solid #fff;padding:12px 16px;text-transform:uppercase;font-weight:700;letter-spacing:.4px;line-height:1.35;margin:0 0 18px;grid-column:1/-1}
+.footer-warning{width:100%;margin:8px 0 0}
+.alcohol-warning strong,.footer .alcohol-warning strong{color:#fff}
+.privacy-hint{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.5;grid-column:1/-1}
+.privacy-hint a{color:var(--gold);text-decoration:underline}
+.alcohol-warning strong{font-size:15px;letter-spacing:3px}
+.alcohol-warning span{font-size:13px}
+.alcohol-warning small{font-size:11px;font-weight:500;letter-spacing:.3px}
+.detail-inner .alcohol-warning{margin:14px 0}
+.age-check{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin:12px 0;font-size:14px;line-height:1.4;cursor:pointer}
+.age-check input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--wine-light)}
+.age-check.is-missing{border-color:#ff8fa3;background:#ff8fa31a}
+
+/* ── Mapa a pedido ──────────────────────────────────── */
+.map-consent{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;width:100%;height:100%;min-height:320px;padding:28px 24px;background:radial-gradient(circle at 50% 38%,#4a2534 0,#1d1b1e 68%)}
+.map-consent .ic{width:44px;height:44px;color:var(--gold)}
+.map-consent p{max-width:34ch;margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+
+/* ── Enlaces y páginas legales ──────────────────────── */
+.legal-links{display:flex;flex-wrap:wrap;gap:6px 18px;width:100%;margin:0;padding:14px 0 0;border-top:1px solid var(--line);font-size:13px}
+.legal-links a{display:inline-flex;align-items:center;min-height:32px}
+.legal-id{width:100%;margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.6}
+.legal-page{max-width:780px;margin:0 auto;padding:32px 20px 80px;line-height:1.7}
+.legal-page h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:24px 0 8px}
+.legal-page h2{font-size:21px;margin:34px 0 8px;color:var(--gold)}
+.legal-page a{color:var(--gold)}
+.legal-page a.button{color:var(--white)}
+.legal-page dl{display:grid;grid-template-columns:minmax(140px,max-content) 1fr;gap:6px 18px;margin:14px 0}
+.legal-page dt{color:var(--muted)}
+.legal-page dd{margin:0}
+.legal-pending{color:#ffc3cd;font-style:italic}
+.legal-date{color:var(--muted);font-size:14px}
+@media (max-width:560px){.legal-page dl{grid-template-columns:1fr;gap:0}.legal-page dd{margin-bottom:10px}}
+
+@media (prefers-reduced-motion:reduce){
+  .fx-card:not(.fx-in){opacity:1}
+  .fx-card.fx-in,.hero2-main img,dialog[open],dialog[open]::backdrop,.fx-loading,.fx-pop .ic,.fx-bump{animation:none!important}
+  .product,.product-photo,.gallery-tile img,.category-thumb{transition:none!important}
+}
+@media print{.fx-progress,.fx-dot{display:none}.fx-card:not(.fx-in){opacity:1}}
+.gallery-tile span small{display:block;font-size:11px;opacity:.75;font-weight:400}
+
+/* ── Fotos más grandes en la carta ──────────────────── */
+@media (min-width:560px) and (max-width:760px){
+  #menu-content:not(.compact) .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  #menu-content:not(.compact) .product-media{height:300px}
+}
+@media (max-width:559px){
+  #menu-content:not(.compact) .product-media{height:min(96vw,400px)}
+}

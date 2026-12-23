@@ -61,3 +61,10 @@ La rama `gh-pages` contiene una versión **estática** de la interfaz (`npm run 
 - **Accesibilidad:** áreas táctiles de al menos 44 px, jerarquía de títulos sin saltos en “Favoritos de la casa”, enlaces de texto subrayados y campos con etiquetas.
 - **Calidad:** `npm run quality` (`scripts/quality-check.mjs`) revisa sin dependencias el HTML, la CSP (sin estilos ni scripts en línea), ids y referencias, etiquetas de formularios, alt y tamaño de imágenes, enlaces externos, recursos existentes y la integridad de la carta. Forma parte de `npm run check`.
 - **Lanzamiento público:** `LANZAMIENTO.md` lista lo que debe aprobar el restaurante y los pasos para abrir el sitio; `npm run prelaunch` muestra el estado actual (qué está listo, qué falta y qué revisar).
+
+## Cuarta tanda: acabado y cumplimiento (23 de diciembre de 2026)
+
+- Fotos realzadas sin IA generativa (`npm run images`; originales en `source-evidence/imagenes-originales/`) y botellas de escenario más grandes.
+- Redacción nueva de los productos y ortografía de nombres en `scripts/textos.json` (`npm run polish:menu`). Los nombres, precios y descripciones de origen no cambian.
+- Iconos SVG propios y animaciones (`public/fx.js`, `public/fx.css`), foto a pantalla completa.
+- Avisos de alcohol, mayoría de edad, mapa a pedido, privacidad y términos (`negocio.json` + `npm run legal`). Ver `LANZAMIENTO.md`.

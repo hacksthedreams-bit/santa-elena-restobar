@@ -21,6 +21,13 @@ if (domain && !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+
   throw new Error('Dominio no válido: ' + domain);
 }
 const isPublic = process.argv.includes('--public');
+// La versión abierta al público exige la identificación legal completa (negocio.json).
+if (isPublic) {
+  const negocio = JSON.parse(await fs.readFile('negocio.json', 'utf8'));
+  const faltan = ['razonSocial', 'rut', 'domicilioLegal', 'representanteLegal', 'correo'].filter((k) => !negocio[k]);
+  if (negocio.preciosIncluyenIva !== true) faltan.push('preciosIncluyenIva');
+  if (faltan.length) throw new Error('No se puede generar la versión pública. Completa negocio.json (' + faltan.join(', ') + ') y ejecuta npm run legal.');
+}
 if (isPublic && !domain) throw new Error('--public requiere --domain');
 const ADMIN_FILES = new Set(['admin.html', 'admin.js', 'admin.css']);
 
@@ -34,7 +41,7 @@ const replaceOnce = (from, to) => {
 };
 
 // Versiona CSS/JS para invalidar la caché, igual que scripts/build.mjs.
-for (const name of ['style.css', 'upgrade.css', 'polish.css', 'cart.css', 'app.js']) {
+for (const name of ['style.css', 'upgrade.css', 'polish.css', 'cart.css', 'fx.css', 'app.js', 'fx.js']) {
   const hash = createHash('sha256')
     .update(await fs.readFile(path.join(OUT, name)))
     .digest('hex')
@@ -72,7 +79,7 @@ if (domain) {
     `<meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="${site}">` +
     `<meta property="og:url" content="${site}"><meta property="og:image" content="${site}assets/og-image.jpg">` +
     `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` +
-    `<meta property="og:image:alt" content="Logo de Santa Elena Restobar y Tabla La Segunda">` +
+    `<meta property="og:image:alt" content="Logo de Santa Elena Restobar y Tabla La Picadera">` +
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`;
   // Se usa una función para que "$" en el texto no se interprete como patrón de reemplazo.
   html = html.replace('<meta name="twitter:card" content="summary_large_image">', () => tags);
@@ -82,6 +89,19 @@ if (isPublic) {
   replaceOnce('Demostración estática · el stock, los horarios y las fotos del panel no están activos', 'Consulta disponibilidad con el equipo');
 }
 await fs.writeFile(path.join(OUT, 'index.html'), html);
+
+// Las páginas legales comparten las hojas versionadas.
+for (const page of ['privacidad.html', 'terminos.html']) {
+  let legal = await fs.readFile(path.join(OUT, page), 'utf8');
+  for (const name of ['style.css', 'upgrade.css', 'fx.css']) {
+    const hash = createHash('sha256')
+      .update(await fs.readFile(path.join(OUT, name)))
+      .digest('hex')
+      .slice(0, 12);
+    legal = legal.replaceAll(`"${name}"`, `"${name}?v=${hash}"`);
+  }
+  await fs.writeFile(path.join(OUT, page), legal);
+}
 
 const notFound = `<!doctype html>
 <html lang="es-CL"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Página no encontrada · Santa Elena Restobar</title><link rel="stylesheet" href="${BASE}style.css"></head>

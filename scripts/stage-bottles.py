@@ -16,7 +16,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ASSETS = Path('public/assets')
 W, H = 800, 1000
-SURFACE_Y = 705  # línea donde apoyan las botellas (la ficha recorta al centro: la botella debe caber ahí)
+SURFACE_Y = 765  # línea donde apoyan las botellas (la ficha recorta al centro: la botella debe caber ahí)
 
 
 def stage(seed: int) -> Image.Image:
@@ -42,7 +42,7 @@ def stage(seed: int) -> Image.Image:
     # Luz cálida detrás de la botella.
     glow = Image.new('RGB', (W, H), (0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse((130, 130, 670, 800), fill=(120, 70, 28))
+    gd.ellipse((120, 170, 680, 850), fill=(120, 70, 28))
     glow = glow.filter(ImageFilter.GaussianBlur(120))
     img = ImageChops.add(img, glow)
 
@@ -99,7 +99,7 @@ def cutout_from_alpha(path: Path) -> Image.Image:
     return im
 
 
-def compose(name: str, bottle: Image.Image, seed: int, height: int = 440) -> None:
+def compose(name: str, bottle: Image.Image, seed: int, height: int = 540) -> None:
     bbox = bottle.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
     bottle = bottle.crop(bbox)
     scale = min(height / bottle.height, 1.9)
@@ -143,6 +143,6 @@ def compose(name: str, bottle: Image.Image, seed: int, height: int = 440) -> Non
 if __name__ == '__main__':
     compose('stage-crystal', cutout_from_alpha(ASSETS / 'wine-crystal.webp'), 11)
     compose('stage-purple', cutout_from_alpha(ASSETS / 'wine-purple.webp'), 12)
-    compose('stage-brut', cutout_from_alpha(ASSETS / 'wine-brut.webp'), 13, height=430)
+    compose('stage-brut', cutout_from_alpha(ASSETS / 'wine-brut.webp'), 13, height=530)
     compose('stage-gold', cutout_from_alpha(ASSETS / 'wine-gold.webp'), 14)
-    compose('stage-mistral-manzana', cutout_from_white(ASSETS / '290.webp'), 15, height=400)
+    compose('stage-mistral-manzana', cutout_from_white(ASSETS / '290.webp'), 15, height=500)
