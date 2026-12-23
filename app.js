@@ -23,6 +23,8 @@ const $ = (s) => document.querySelector(s),
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
+      // La carta de origen mezcla ambas grafías: se buscan como la misma palabra.
+      .replace(/souvignon/g, 'sauvignon')
       .replace(/[^a-z0-9]+/g, ' ')
       .trim(),
   esc = (s) =>
@@ -114,7 +116,7 @@ function media(p, detail = false) {
   return `<div class="${detail ? 'detail-photo-wrapper' : 'product-media'}${p.brandBottle && kind === 'manufacturer' ? ' brand-bottle' : ''}">${detail ? '<button type="button" class="detail-zoom" data-zoom aria-label="Ver la foto en grande">' : ''}<img class="${detail ? 'detail-photo' : 'product-photo'}" src="${esc(shown)}"${shown !== src ? ` data-full="${esc(src)}"` : ''} alt="${esc(kind === 'category' ? 'Referencia visual de ' + groupFor(p).name : p.name)}" width="800" height="1000" ${detail ? '' : 'loading="lazy" decoding="async"'}>${detail ? `<span class="zoom-badge">${icon('zoom')}</span></button>` : ''}${label ? `<span class="image-label">${label}</span>` : ''}</div>`;
 }
 function productCard(p) {
-  return `<article class="product${available(p) ? '' : ' unavailable'}" data-product="${p.id}">${media(p)}<div class="product-body"><button class="heart-button" data-save="${p.id}" aria-pressed="${saved.has(p.id)}" aria-label="${saved.has(p.id) ? 'Quitar de' : 'Guardar en'} mis favoritos: ${esc(p.name)}">${icon('heart')}</button><div class="product-meta"><span>${esc(catLabel(p.productCategoryId))}</span>${available(p) ? '' : '<span class="sold-out">Sin stock</span>'}</div><h4>${esc(p.name)}</h4><p>${esc(p.displayDescription)}</p><div class="product-bottom"><span class="product-price${p.price > 0 ? '' : ' unconfirmed'}">${p.price > 0 ? money(p.price) : 'Precio por confirmar'}</span><div class="product-actions"><button class="detail-button" data-open="${p.id}" aria-label="Ver detalle de ${esc(p.name)}">Ver detalle ${icon('arrow')}</button>${addControl(p)}</div></div></div></article>`;
+  return `<article class="product${available(p) ? '' : ' unavailable'}" data-product="${p.id}">${media(p).replace('<div class="', `<div data-open="${p.id}" class="`)}<div class="product-body"><button class="heart-button" data-save="${p.id}" aria-pressed="${saved.has(p.id)}" aria-label="${saved.has(p.id) ? 'Quitar de' : 'Guardar en'} mis favoritos: ${esc(p.name)}">${icon('heart')}</button><div class="product-meta"><span>${esc(catLabel(p.productCategoryId))}</span>${available(p) ? '' : '<span class="sold-out">Sin stock</span>'}</div><h4 data-open="${p.id}">${esc(p.name)}</h4><p>${esc(p.displayDescription)}</p><div class="product-bottom"><span class="product-price${p.price > 0 ? '' : ' unconfirmed'}">${p.price > 0 ? money(p.price) : 'Precio por confirmar'}</span><div class="product-actions"><button class="detail-button" data-open="${p.id}" aria-label="Ver detalle de ${esc(p.name)}">Ver detalle ${icon('arrow')}</button>${addControl(p)}</div></div></div></article>`;
 }
 function matches(p) {
   return norm(state.q)
@@ -292,7 +294,7 @@ function renderFeatured() {
   const picks = serverState.featured.map((id) => productMap.get(id)).filter(Boolean);
   $('#featured-products').innerHTML = alcoholWarning(picks) + picks
     // Bajo el h2 de la sección, el nombre de cada ficha es un h3 (sin saltar niveles).
-    .map((p) => productCard(p).replace('<h4>', '<h4 aria-level="3">'))
+    .map((p) => productCard(p).replace('<h4 ', '<h4 aria-level="3" '))
     .join('');
   $('#favoritos').hidden = !serverState.featured.length;
 }
@@ -373,7 +375,7 @@ function detailHTML(p) {
               : kind === 'manufacturer'
                 ? 'Imagen de referencia del producto. El servicio y la añada se confirman con el equipo.'
                 : '';
-  return `${media(p, true)}<div class="detail-inner"><div class="eyebrow">${esc(groupFor(p).name)} · ${esc(catLabel(p.productCategoryId))}</div><h2 id="detail-name">${esc(p.name)}</h2><div class="detail-pricebar"><span class="detail-price">${p.price > 0 ? money(p.price) : 'Precio por confirmar'}</span>${available(p) ? '' : '<span class="sold-out badge">Sin stock</span>'}</div>${alcoholWarning([p], groupFor(p).id)}<p class="description">${esc(p.displayDescription)}</p>${p.descriptionKind === 'name' ? '<p class="photo-disclosure">La carta no detalla una receta completa para este producto. Consulta ingredientes con el equipo.</p>' : ''}${p.descriptionSource ? `<p class="photo-disclosure">Nota del fabricante: <a href="${esc(p.descriptionSource)}" target="_blank" rel="noopener noreferrer">ver referencia ${icon('arrow')}</a></p>` : ''}${optionGroups(p)}${disclosure ? `<aside class="image-note"><strong>Sobre la imagen</strong><p>${disclosure}</p></aside>` : ''}<p class="detail-meta">${p.price > 0 ? 'Precio publicado en pesos chilenos.' : 'La fuente registra $0. Consulta el precio antes de pedir.'}</p><button class="favorite-in-detail" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('heart')}<span>${saved.has(p.id) ? 'Guardado en' : 'Guardar en'} mis favoritos</span></button><div class="detail-sticky">${addControl(p, true)}<a class="button secondary" href="${esc(waLink(`Hola Santa Elena Restobar 👋 Vengo desde la carta digital y quisiera consultar por: ${p.name}.`))}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ${icon('arrow')}</a></div></div>`;
+  return `${media(p, true)}<div class="detail-inner"><div class="eyebrow">${esc(groupFor(p).name)} · ${esc(catLabel(p.productCategoryId))}</div><h2 id="detail-name">${esc(p.name)}</h2><div class="detail-pricebar"><span class="detail-price">${p.price > 0 ? money(p.price) : 'Precio por confirmar'}</span>${available(p) ? '' : '<span class="sold-out badge">Sin stock</span>'}</div>${alcoholWarning([p], groupFor(p).id)}<p class="description">${esc(p.displayDescription)}</p>${p.descriptionKind === 'name' ? '<p class="photo-disclosure">La carta no detalla una receta completa para este producto. Consulta ingredientes con el equipo.</p>' : ''}${p.descriptionSource ? `<p class="photo-disclosure">Nota del fabricante: <a href="${esc(p.descriptionSource)}" target="_blank" rel="noopener noreferrer">ver referencia ${icon('arrow')}</a></p>` : ''}${optionGroups(p)}${disclosure ? `<aside class="image-note"><strong>Sobre la imagen</strong><p>${disclosure}</p></aside>` : ''}<p class="detail-meta">${p.price > 0 ? 'Precio publicado en pesos chilenos.' : 'Precio a consultar con el equipo antes de pedir.'}</p><button class="favorite-in-detail" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('heart')}<span>${saved.has(p.id) ? 'Guardado en' : 'Guardar en'} mis favoritos</span></button><div class="detail-sticky">${addControl(p, true)}<a class="button secondary" href="${esc(waLink(`Hola Santa Elena Restobar 👋 Vengo desde la carta digital y quisiera consultar por: ${p.name}.`))}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ${icon('arrow')}</a></div></div>`;
 }
 function showProduct(id, push = true) {
   const p = productMap.get(+id);
@@ -390,6 +392,26 @@ function showProduct(id, push = true) {
     history.pushState({}, '', u);
     detailPushed = true;
   }
+}
+// Transición compartida: la foto tocada crece hasta la ficha. Sin soporte, se abre normal.
+function openWithMotion(trigger) {
+  const id = trigger.dataset.open || trigger.dataset.heroProduct,
+    from = (trigger.closest('.product, .gallery-tile, .hero2-card') || trigger).querySelector('img');
+  if (!document.startViewTransition || reduceMotion() || !from || dialog.open || document.hidden)
+    return showProduct(id);
+  from.style.viewTransitionName = 'se-photo';
+  dialog.classList.add('is-morphing');
+  let big;
+  const change = document.startViewTransition(() => {
+    from.style.viewTransitionName = '';
+    showProduct(id);
+    big = $('#detail-content .detail-photo');
+    if (big) big.style.viewTransitionName = 'se-photo';
+  });
+  change.finished.finally(() => {
+    if (big) big.style.viewTransitionName = '';
+    dialog.classList.remove('is-morphing');
+  });
 }
 function closeProduct() {
   if (!dialog.open) return;
@@ -678,7 +700,7 @@ document.addEventListener('click', (e) => {
   const open = e.target.closest('[data-open],[data-hero-product]');
   if (open) {
     e.preventDefault();
-    showProduct(open.dataset.open || open.dataset.heroProduct);
+    openWithMotion(open);
   }
   if (e.target.closest('[data-reset]')) reset();
   const go = e.target.closest('[data-go-category]');
@@ -699,37 +721,61 @@ document.addEventListener('click', (e) => {
 // ── Pedido por WhatsApp ────────────────────────────────────────────────────
 // No cobra ni confirma nada: arma un mensaje con la selección y lo abre en WhatsApp.
 const CART_KEY = 'se-cart',
+  LAST_KEY = 'se-last-order',
+  PREFS_KEY = 'se-order',
   CART_MAX_QTY = 20,
   CART_MAX_ITEMS = 40,
   cartDialog = $('#cart-dialog');
+// Atajos del pedido. Las sugerencias son siempre comida o bebidas sin alcohol.
+const SUGGEST_DRINKS = [429, 431, 432, 430, 280, 279, 330],
+  SUGGEST_FOOD = [381, 425, 210, 362, 221],
+  SUGGEST_START = [425, 381, 200, 429, 362, 280];
 let cart = new Map(),
   cartNote = '',
-  clearTimer;
+  orderWhen = 'Lo antes posible',
+  clearTimer,
+  shownTotal = 0,
+  totalFrame,
+  totalTimer,
+  drawn = new Set();
+const cleanName = (p) => p.name.replace(/\s+/g, ' ').trim();
 const canOrder = (p) => p.price > 0 && available(p);
-function saveCart() {
+const readStore = (key, fallback) => {
   try {
-    localStorage.setItem(CART_KEY, JSON.stringify([...cart]));
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+const writeStore = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {}
-}
+};
+const saveCart = () => writeStore(CART_KEY, [...cart]);
+const validLines = (raw) =>
+  (Array.isArray(raw) ? raw : [])
+    .slice(0, CART_MAX_ITEMS)
+    .filter(([id, q]) => productMap.has(id) && Number.isInteger(q) && q > 0)
+    .map(([id, q]) => [id, Math.min(q, CART_MAX_QTY)]);
 function loadCart() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
-    if (Array.isArray(raw))
-      for (const [id, q] of raw.slice(0, CART_MAX_ITEMS))
-        if (productMap.has(id) && Number.isInteger(q) && q > 0) cart.set(id, Math.min(q, CART_MAX_QTY));
-  } catch {}
+  for (const [id, q] of validLines(readStore(CART_KEY, []))) cart.set(id, q);
+  const saved = readStore(PREFS_KEY, {});
+  if (typeof saved.name === 'string') $('#order-name').value = saved.name.slice(0, 40);
+  if (saved.mode === 'retiro') document.querySelector('input[name="order-mode"][value="retiro"]').checked = true;
+  syncMode();
 }
 function stepperHTML(p, q) {
-  return `<div class="stepper" role="group" aria-label="Cantidad de ${esc(p.name.trim())}"><button type="button" data-dec="${p.id}" aria-label="Quitar uno">${icon('minus')}</button><output>${q}</output><button type="button" data-inc="${p.id}" aria-label="Agregar uno">${icon('plus')}</button></div>`;
+  return `<div class="stepper" role="group" aria-label="Cantidad de ${esc(cleanName(p))}"><button type="button" data-dec="${p.id}" aria-label="Quitar uno">${icon('minus')}</button><output>${q}</output><button type="button" data-inc="${p.id}" aria-label="Agregar uno">${icon('plus')}</button></div>`;
 }
 function addControl(p, big = false) {
   if (!canOrder(p)) return '';
   const q = cart.get(p.id) || 0;
-  return `<div class="add-wrap${big ? ' big' : ''}" data-addwrap="${p.id}">${
-    q
-      ? stepperHTML(p, q)
-      : `<button type="button" class="add-button" data-add="${p.id}" aria-label="Agregar ${esc(p.name.trim())} a mi pedido">${icon('plus')}Agregar</button>`
-  }</div>`;
+  let inner;
+  if (q) inner = stepperHTML(p, q) + (big ? `<button type="button" class="go-cart" data-order>Ver mi pedido ${icon('arrow')}</button>` : '');
+  else
+    inner = `<button type="button" class="add-button" data-add="${p.id}" aria-label="Agregar ${esc(cleanName(p))} a mi pedido">${icon('plus')}${big ? `Agregar al pedido · ${money(p.price)}` : 'Agregar'}</button>`;
+  return `<div class="add-wrap${big ? ' big' : ''}${q ? ' has-qty' : ''}" data-addwrap="${p.id}">${inner}</div>`;
 }
 function refreshAddControls(id) {
   const p = productMap.get(id);
@@ -739,11 +785,18 @@ function refreshAddControls(id) {
     t.innerHTML = addControl(p, w.classList.contains('big'));
     const next = t.firstElementChild;
     w.replaceWith(next);
-    if (had) (next.querySelector('[data-inc]') || next.querySelector('button'))?.focus();
+    if (had) (next.querySelector('[data-inc]') || next.querySelector('button'))?.focus({ preventScroll: true });
   });
 }
+const cartLines = () => [...cart].map(([id, q]) => ({ p: productMap.get(id), q })).filter((x) => x.p);
 const needsAge = () => cartLines().some(({ p }) => canOrder(p) && isAlcohol(p));
 const canSend = () => cartTotals().count > 0 && (!needsAge() || $('#age-ok').checked);
+const orderMode = () => document.querySelector('input[name="order-mode"]:checked')?.value || 'mesa';
+function syncMode() {
+  const takeaway = orderMode() === 'retiro';
+  $('#field-table').hidden = takeaway;
+  $('#field-time').hidden = !takeaway;
+}
 function syncSend() {
   const send = $('#cart-send'),
     ok = canSend();
@@ -755,7 +808,6 @@ function syncSend() {
     $('#age-label').classList.remove('is-missing');
   }
 }
-const cartLines = () => [...cart].map(([id, q]) => ({ p: productMap.get(id), q })).filter((x) => x.p);
 function cartTotals() {
   let count = 0,
     total = 0;
@@ -768,31 +820,88 @@ function cartTotals() {
 }
 function cartMessage() {
   const { total } = cartTotals(),
-    note = cartNote.replace(/\s+/g, ' ').trim().slice(0, 240),
+    clean = (s, max) => s.replace(/\s+/g, ' ').trim().slice(0, max),
+    note = clean(cartNote, 240),
+    name = clean($('#order-name').value, 40),
+    table = clean($('#order-table').value, 4),
     items = cartLines()
       .filter(({ p }) => canOrder(p))
-      .map(({ p, q }) => `• ${q} × ${p.name.replace(/\s+/g, ' ').trim()} — ${money(p.price * q)}`);
+      .map(({ p, q }) => `• ${q} × ${cleanName(p)} — ${money(p.price * q)}`);
   return [
     'Hola Santa Elena Restobar 👋 Quisiera consultar por este pedido:',
     '',
     ...items,
     '',
     `Total referencial: ${money(total)}`,
+    orderMode() === 'retiro' ? `Para retirar · ${orderWhen}` : `En el local${table ? ` · Mesa ${table}` : ''}`,
+    ...(name ? [`Nombre: ${name}`] : []),
     ...(note ? [`Comentarios: ${note}`] : []),
     ...(needsAge() ? ['Declaro ser mayor de 18 años (el pedido incluye alcohol).'] : []),
     '',
     '¿Me confirman disponibilidad? ¡Gracias!',
   ].join('\n');
 }
+// El total "rueda" hasta el nuevo valor; el temporizador asegura la cifra final.
+function rollTotal(to) {
+  const el = $('#cart-bar-total'),
+    from = shownTotal;
+  shownTotal = to;
+  cancelAnimationFrame(totalFrame);
+  clearTimeout(totalTimer);
+  if (reduceMotion() || !from || !to) return void (el.textContent = money(to));
+  const start = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, Math.max(0, (now - start) / 450));
+    el.textContent = money(Math.round((from + (to - from) * (1 - (1 - k) ** 3)) / 100) * 100);
+    if (k < 1) totalFrame = requestAnimationFrame(step);
+  };
+  totalFrame = requestAnimationFrame(step);
+  totalTimer = setTimeout(() => {
+    cancelAnimationFrame(totalFrame);
+    el.textContent = money(to);
+  }, 600);
+}
+const thumbImg = (p, size) => {
+  const full = photo(p),
+    src = thumb(full);
+  return `<img src="${esc(src)}"${src !== full ? ` data-full="${esc(full)}"` : ''} alt="" width="${size}" height="${size}" loading="lazy">`;
+};
 function updateCartBar() {
   const { count, total } = cartTotals();
   $('#cart-bar').hidden = !count;
+  document.body.classList.toggle('has-cart', count > 0);
   $('#cart-bar-count').textContent = count;
-  $('#cart-bar-total').textContent = money(total);
+  rollTotal(total);
+  $('#cart-bar-thumbs').innerHTML = cartLines()
+    .slice(-3)
+    .map(({ p }) => thumbImg(p, 36))
+    .join('');
+  document.querySelectorAll('[data-order-count]').forEach((b) => {
+    b.textContent = count;
+    b.hidden = !count;
+  });
   $('#open-cart').setAttribute(
     'aria-label',
     `Ver mi pedido: ${count} ${count === 1 ? 'producto' : 'productos'}, total ${money(total)}`,
   );
+}
+const quickCard = (p) =>
+  `<button type="button" class="quick" data-add="${p.id}" aria-label="Agregar ${esc(cleanName(p))}, ${money(p.price)}">${thumbImg(p, 120)}<span>${esc(cleanName(p))}</span><b>${money(p.price)}</b><i aria-hidden="true">${icon('plus')}</i></button>`;
+const pickable = (ids) =>
+  ids
+    .map((id) => productMap.get(id))
+    .filter((p) => p && canOrder(p) && !cart.has(p.id))
+    .slice(0, 6);
+// Según lo que ya hay: falta bebida → bebidas; falta comida → para picar; si no, algo dulce.
+function suggestions() {
+  const groups = new Set(cartLines().map(({ p }) => groupFor(p)?.id)),
+    has = (...ids) => ids.some((id) => groups.has(id));
+  if (!has('sin-alcohol', 'cocteles', 'cervezas', 'vinos', 'destilados'))
+    return { title: '¿Algo para tomar?', list: pickable(SUGGEST_DRINKS) };
+  if (!has('compartir', 'sandwiches', 'platos'))
+    return { title: '¿Algo para picar?', list: pickable(SUGGEST_FOOD) };
+  const sweet = products.filter((p) => groupFor(p)?.id === 'postres').map((p) => p.id);
+  return { title: '¿Cerramos con algo dulce?', list: pickable(sweet) };
 }
 function renderCart() {
   const f = document.activeElement,
@@ -801,17 +910,27 @@ function renderCart() {
     { count, total } = cartTotals();
   $('#cart-list').innerHTML = lines
     .map(({ p, q }) => {
-      const ok = canOrder(p),
-        src = thumb(photo(p));
-      return `<li class="cart-item${ok ? '' : ' is-off'}"><img src="${esc(src)}"${src !== photo(p) ? ` data-full="${esc(photo(p))}"` : ''} alt="" width="64" height="64" loading="lazy"><div class="cart-item-info"><strong>${esc(p.name.replace(/\s+/g, ' ').trim())}</strong><span>${ok ? money(p.price) + ' c/u' : 'No disponible por ahora'}</span></div>${ok ? stepperHTML(p, q) : ''}<button type="button" class="cart-remove" data-remove="${p.id}" aria-label="Quitar ${esc(p.name.trim())} del pedido">${icon('close')}</button></li>`;
+      const ok = canOrder(p);
+      return `<li class="cart-item${ok ? '' : ' is-off'}${drawn.has(p.id) ? '' : ' is-new'}">${thumbImg(p, 64)}<div class="cart-item-info"><strong>${esc(cleanName(p))}</strong><span>${ok ? money(p.price * q) + (q > 1 ? ` <small>${money(p.price)} c/u</small>` : '') : 'No disponible por ahora'}</span></div>${ok ? stepperHTML(p, q) : ''}<button type="button" class="cart-remove" data-remove="${p.id}" aria-label="Quitar ${esc(cleanName(p))} del pedido">${icon('close')}</button></li>`;
     })
     .join('');
+  drawn = new Set(lines.map(({ p }) => p.id));
+  $('#cart-done').hidden = true;
   $('#cart-empty').hidden = lines.length > 0;
   $('#cart-body').hidden = !lines.length;
+  if (lines.length) {
+    const s = suggestions();
+    $('#upsell').hidden = !s.list.length;
+    $('#upsell-title').textContent = s.title;
+    $('#upsell-list').innerHTML = s.list.map(quickCard).join('');
+  } else {
+    $('#quick-empty').innerHTML = pickable(SUGGEST_START).map(quickCard).join('');
+    $('#repeat-order').hidden = !validLines(readStore(LAST_KEY, [])).length;
+  }
   $('#cart-total').textContent = money(total);
   $('#cart-count-label').textContent = `${count} ${count === 1 ? 'producto' : 'productos'}`;
   syncSend();
-  if (key) ($(`#cart-list [data-${key[0]}="${key[1]}"]`) || $('#cart-dialog .dialog-close'))?.focus();
+  if (key) ($(`#cart-list [data-${key[0]}="${key[1]}"]`) || $('#cart-dialog .dialog-close'))?.focus({ preventScroll: true });
 }
 function setQty(id, q, announce = false) {
   const p = productMap.get(id);
@@ -819,46 +938,87 @@ function setQty(id, q, announce = false) {
   q = Math.max(0, Math.min(CART_MAX_QTY, q));
   if (q && !cart.has(id) && cart.size >= CART_MAX_ITEMS)
     return notify('Tu pedido ya tiene muchos productos distintos. Envíalo y arma otro.');
+  const grew = q > (cart.get(id) || 0);
   if (q) cart.set(id, q);
   else cart.delete(id);
   saveCart();
   refreshAddControls(id);
   updateCartBar();
   if (cartDialog.open) renderCart();
-  if (announce) notify(`${p.name.replace(/\s+/g, ' ').trim()} agregado a tu pedido`);
+  if (grew) navigator.vibrate?.(12);
+  if (announce && !cartDialog.open) notify(`${cleanName(p)} agregado a tu pedido`);
+}
+function emptyCart() {
+  cart.clear();
+  saveCart();
+  document.querySelectorAll('[data-addwrap]').forEach((w) => refreshAddControls(+w.dataset.addwrap));
+  updateCartBar();
+  renderCart();
 }
 function openCart() {
+  if (dialog.open) closeProduct();
+  drawn = new Set(cart.keys());
   renderCart();
-  cartDialog.showModal();
+  if (!cartDialog.open) cartDialog.showModal();
   cartDialog.scrollTop = 0;
 }
+// Pantalla final: recuerda que falta tocar "enviar" dentro de WhatsApp.
+function showSent(link) {
+  $('#done-resend').href = link;
+  $('#cart-body').hidden = true;
+  $('#cart-empty').hidden = true;
+  $('#cart-done').hidden = false;
+  cartDialog.scrollTop = 0;
+  $('#done-title').focus({ preventScroll: true });
+}
 function cartClick(e) {
-  const t = e.target.closest('[data-add],[data-inc],[data-dec],[data-remove],#open-cart,[data-cart-clear],[data-cart-close]');
+  const t = e.target.closest(
+    '[data-add],[data-inc],[data-dec],[data-remove],#open-cart,[data-order],[data-repeat],[data-when],[data-note],[data-new-order],[data-cart-back],[data-cart-clear],[data-cart-close]',
+  );
   if (!t) return false;
   e.preventDefault();
-  const id = +(t.dataset.add || t.dataset.inc || t.dataset.dec || t.dataset.remove);
-  if (t.dataset.add !== undefined) setQty(id, 1, true);
-  else if (t.dataset.inc !== undefined) setQty(id, (cart.get(id) || 0) + 1);
-  else if (t.dataset.dec !== undefined) setQty(id, (cart.get(id) || 0) - 1);
-  else if (t.dataset.remove !== undefined) setQty(id, 0);
-  else if (t.id === 'open-cart') openCart();
-  else if (t.hasAttribute('data-cart-close')) cartDialog.close();
-  else if (t.hasAttribute('data-cart-clear')) {
+  const d = t.dataset,
+    id = +(d.add || d.inc || d.dec || d.remove);
+  if (d.add !== undefined) {
+    const inSheet = cartDialog.contains(t);
+    setQty(id, 1, true);
+    if (inSheet) $(`#cart-list [data-inc="${id}"]`)?.focus({ preventScroll: true });
+  } else if (d.inc !== undefined) setQty(id, (cart.get(id) || 0) + 1);
+  else if (d.dec !== undefined) setQty(id, (cart.get(id) || 0) - 1);
+  else if (d.remove !== undefined) setQty(id, 0);
+  else if (t.id === 'open-cart' || d.order !== undefined) openCart();
+  else if (d.repeat !== undefined) {
+    for (const [last, q] of validLines(readStore(LAST_KEY, []))) setQty(last, q);
+  } else if (d.when !== undefined) {
+    orderWhen = d.when;
+    t.parentElement.querySelectorAll('[data-when]').forEach((b) => b.setAttribute('aria-pressed', String(b === t)));
+    syncSend();
+  } else if (d.note !== undefined) {
+    // Los atajos escriben en el comentario y se pueden quitar tocándolos de nuevo.
+    const parts = $('#cart-note').value.split('·').map((s) => s.trim()).filter(Boolean),
+      at = parts.indexOf(d.note);
+    if (at < 0) parts.push(d.note);
+    else parts.splice(at, 1);
+    cartNote = $('#cart-note').value = parts.join(' · ').slice(0, 240);
+    t.setAttribute('aria-pressed', String(at < 0));
+    syncSend();
+  } else if (d.newOrder !== undefined) {
+    emptyCart();
+    cartDialog.close();
+  } else if (d.cartBack !== undefined) renderCart();
+  else if (d.cartClose !== undefined) cartDialog.close();
+  else if (d.cartClear !== undefined) {
     // Dos toques: el primero pide confirmación, así no se borra por accidente.
-    if (t.dataset.armed) {
-      cart.clear();
-      saveCart();
-      document.querySelectorAll('[data-addwrap]').forEach((w) => refreshAddControls(+w.dataset.addwrap));
-      updateCartBar();
-      renderCart();
-      delete t.dataset.armed;
+    if (d.armed) {
+      emptyCart();
+      delete d.armed;
       t.textContent = 'Vaciar pedido';
     } else {
-      t.dataset.armed = '1';
+      d.armed = '1';
       t.textContent = 'Toca de nuevo para vaciar';
       clearTimeout(clearTimer);
       clearTimer = setTimeout(() => {
-        delete t.dataset.armed;
+        delete d.armed;
         t.textContent = 'Vaciar pedido';
       }, 3500);
     }
@@ -867,14 +1027,35 @@ function cartClick(e) {
 }
 $('#cart-note').addEventListener('input', (e) => {
   cartNote = e.target.value;
+  document
+    .querySelectorAll('[data-note]')
+    .forEach((b) => b.setAttribute('aria-pressed', String(cartNote.includes(b.dataset.note))));
   syncSend();
 });
+for (const id of ['#order-name', '#order-table'])
+  $(id).addEventListener('input', () => {
+    writeStore(PREFS_KEY, { name: $('#order-name').value.slice(0, 40), mode: orderMode() });
+    syncSend();
+  });
+document.querySelectorAll('input[name="order-mode"]').forEach((r) =>
+  r.addEventListener('change', () => {
+    writeStore(PREFS_KEY, { name: $('#order-name').value.slice(0, 40), mode: orderMode() });
+    syncMode();
+    syncSend();
+  }),
+);
 cartDialog.addEventListener('click', (e) => {
   if (e.target === cartDialog) cartDialog.close();
 });
 $('#age-ok').addEventListener('change', syncSend);
 $('#cart-send').addEventListener('click', (e) => {
-  if (canSend()) return;
+  if (canSend()) {
+    writeStore(LAST_KEY, [...cart]);
+    const link = e.currentTarget.href;
+    // Se espera a que el navegador abra WhatsApp antes de cambiar la hoja.
+    setTimeout(() => showSent(link), 250);
+    return;
+  }
   e.preventDefault();
   if (needsAge() && !$('#age-ok').checked) {
     $('#age-error').hidden = false;
@@ -898,7 +1079,7 @@ $('#load-map')?.addEventListener('click', () => {
 // No reserva nada: arma un mensaje con la solicitud y lo abre en WhatsApp para que el equipo confirme.
 const rsSend = $('#reserve-send'),
   rsError = $('#reserve-error'),
-  rsLong = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
+  rsLong = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
   rsToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
 function reserveData() {
   const v = (id) => $(id).value.trim();
@@ -1033,7 +1214,7 @@ window.addEventListener('popstate', () => {
   readURL();
   render();
   const id = new URL(location.href).searchParams.get('producto');
-  if (id) showProduct(id, false);
+  if (id && productMap.has(+id)) showProduct(id, false);
   else if (dialog.open) {
     dialog.close();
     detailId = null;

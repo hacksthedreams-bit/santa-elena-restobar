@@ -35,10 +35,19 @@
 @keyframes fx-rise{from{opacity:0;transform:translateY(22px) scale(.985)}}
 .hero2-main img{animation:fx-breathe 18s ease-in-out infinite alternate}
 @keyframes fx-breathe{to{transform:scale(1.07)}}
-dialog[open]{animation:fx-sheet .32s cubic-bezier(.2,.8,.2,1)}
-dialog[open]::backdrop{animation:fx-fade .32s}
-@keyframes fx-sheet{from{opacity:0;transform:translateY(28px) scale(.98)}}
-@keyframes fx-fade{from{opacity:0}}
+dialog{opacity:0;transform:translateY(46px) scale(.97);transition:opacity .32s,transform .42s cubic-bezier(.2,.85,.2,1),overlay .42s allow-discrete,display .42s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+dialog::backdrop{opacity:0;transition:opacity .42s,overlay .42s allow-discrete,display .42s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;transform:translateY(46px) scale(.97)}dialog[open]::backdrop{opacity:0}}
+@media (min-width:761px){
+  #cart-dialog{transform:translateX(100%)}
+  #cart-dialog[open]{transform:none}
+  @starting-style{#cart-dialog[open]{transform:translateX(100%)}}
+}
+dialog.is-morphing,dialog.is-morphing::backdrop{transition:none}
+::view-transition-group(se-photo){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(se-photo),::view-transition-new(se-photo){height:100%;object-fit:cover}
 
 /* ── Cabecera ───────────────────────────────────────── */
 .header{transition:background-color .3s,box-shadow .3s}
@@ -66,15 +75,19 @@ dialog[open]::backdrop{animation:fx-fade .32s}
 #zoom-dialog button{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid #766057;background:#191519ed;color:var(--white)}
 
 /* ── Advertencia de alcohol ─────────────────────────── */
-.alcohol-warning{display:flex;flex-direction:column;gap:2px;background:#000;color:#fff;border:2px solid #fff;padding:12px 16px;text-transform:uppercase;font-weight:700;letter-spacing:.4px;line-height:1.35;margin:0 0 18px;grid-column:1/-1}
-.footer-warning{width:100%;margin:8px 0 0}
-.alcohol-warning strong,.footer .alcohol-warning strong{color:#fff}
+.alcohol-warning{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px;width:fit-content;max-width:100%;background:#000;color:#fff;border:1px solid #fff;border-radius:3px;padding:5px 10px;text-transform:uppercase;font-weight:700;letter-spacing:.3px;line-height:1.35;margin:0 0 14px;grid-column:1/-1}
+/* En el pie el aviso va en una línea discreta, sin recuadro llamativo. */
+.footer-warning,.footer .alcohol-warning{margin:12px 0 0;padding:0;background:none;border:0;column-gap:6px;text-transform:none;font-weight:500;letter-spacing:0}
+.footer .alcohol-warning strong,.footer .alcohol-warning span,.footer .alcohol-warning small{font-size:10.5px;letter-spacing:0;color:#b9aeb2;text-transform:none}
+.footer .alcohol-warning strong{font-weight:700}
+.footer .alcohol-warning strong::after{content:':'}
+.footer .alcohol-warning small{flex-basis:auto}
 .privacy-hint{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.5;grid-column:1/-1}
 .privacy-hint a{color:var(--gold);text-decoration:underline}
-.alcohol-warning strong{font-size:15px;letter-spacing:3px}
-.alcohol-warning span{font-size:13px}
-.alcohol-warning small{font-size:11px;font-weight:500;letter-spacing:.3px}
-.detail-inner .alcohol-warning{margin:14px 0}
+.alcohol-warning strong{font-size:10px;letter-spacing:1.6px}
+.alcohol-warning span{font-size:10.5px}
+.alcohol-warning small{flex-basis:100%;font-size:10px;font-weight:500;letter-spacing:.2px;text-transform:none;color:#ddd}
+.detail-inner .alcohol-warning{margin:12px 0}
 .age-check{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin:12px 0;font-size:14px;line-height:1.4;cursor:pointer}
 .age-check input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--wine-light)}
 .age-check.is-missing{border-color:#ff8fa3;background:#ff8fa31a}
@@ -102,7 +115,7 @@ dialog[open]::backdrop{animation:fx-fade .32s}
 
 @media (prefers-reduced-motion:reduce){
   .fx-card:not(.fx-in){opacity:1}
-  .fx-card.fx-in,.hero2-main img,dialog[open],dialog[open]::backdrop,.fx-loading,.fx-pop .ic,.fx-bump{animation:none!important}
+  .fx-card.fx-in,.hero2-main img,dialog,dialog::backdrop,.fx-loading,.fx-pop .ic,.fx-bump{animation:none!important}
   .product,.product-photo,.gallery-tile img,.category-thumb{transition:none!important}
 }
 @media print{.fx-progress,.fx-dot{display:none}.fx-card:not(.fx-in){opacity:1}}
@@ -116,3 +129,41 @@ dialog[open]::backdrop{animation:fx-fade .32s}
 @media (max-width:559px){
   #menu-content:not(.compact) .product-media{height:min(96vw,400px)}
 }
+
+/* ── Acabado y movimiento ───────────────────────────── */
+/* El titular solo se desplaza (sin fundido) para que cuente como pintado desde el primer momento. */
+.hero2-copy>h1{animation-name:fx-title-in}
+@keyframes fx-title-in{from{transform:translateY(30px)}}
+/* Líneas fijas: el titular no cambia de alto cuando termina de cargar la tipografía. */
+.h-line{display:block;white-space:nowrap}
+.h-brk{display:none}
+@media (max-width:540px){.h-brk{display:inline}}
+.hero2-copy{min-width:0}
+.hero-embers{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.hero2-card{translate:calc(var(--px,0)*var(--depth,8px)) calc(var(--py,0)*var(--depth,8px));transition:transform .45s cubic-bezier(.2,.7,.2,1),translate .5s ease-out,border-color .3s,box-shadow .3s}
+.hero2-side{--depth:20px}
+.hero2-main{--depth:-9px}
+.shine{position:relative;overflow:hidden;isolation:isolate}
+.shine::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-20deg);animation:fx-shine 4.2s ease-in-out infinite;pointer-events:none}
+@keyframes fx-shine{0%,55%{left:-60%}85%,100%{left:135%}}
+.fx-title{opacity:0;translate:0 28px;transition:opacity .7s,translate .8s cubic-bezier(.2,.8,.2,1)}
+.fx-title.in{opacity:1;translate:none}
+.fx-swap{animation:fx-swap .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes fx-swap{from{opacity:.2;transform:translateY(16px)}}
+.fx-fly{position:fixed;left:0;top:0;width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 10px 30px #000a,0 0 22px rgba(223,190,134,.6);z-index:60;pointer-events:none}
+.chip,.price-filter button,.suggest button{transition:background-color .25s,border-color .25s,color .25s,transform .2s,box-shadow .25s}
+.chip[aria-pressed=true]{box-shadow:0 8px 22px rgba(223,190,134,.3)}
+@media (hover:hover){
+  .product{position:relative}
+  .product::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%),rgba(240,201,149,.16),transparent 62%);opacity:0;transition:opacity .35s;pointer-events:none}
+  .product:hover::after{opacity:1}
+  .product:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-6px);box-shadow:0 26px 50px #000a,0 0 0 1px rgba(227,178,125,.35)}
+  .chip:hover{transform:translateY(-2px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero2-copy>h1,.shine::after,.fx-swap{animation:none!important}
+  .shine::after,.hero-embers{display:none}
+  .fx-title{opacity:1;translate:none;transition:none}
+  .hero2-card{translate:none}
+}
+@media print{.fx-title{opacity:1;translate:none}.hero-embers{display:none}}
