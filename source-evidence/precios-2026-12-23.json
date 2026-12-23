@@ -1,0 +1,84 @@
+{
+ "fuente": "https://menu.fu.do/boragourmet/qr-menu",
+ "consultado": "2026-12-23",
+ "cambios": [
+  {
+   "id": 262,
+   "nombre": "Aperol",
+   "antes": 5600,
+   "ahora": 6500
+  },
+  {
+   "id": 405,
+   "nombre": "Clavo Oxidado Etiqueta Negra",
+   "antes": 14900,
+   "ahora": 9900
+  },
+  {
+   "id": 404,
+   "nombre": "Clavo Oxidado Etiqueta Roja",
+   "antes": 7900,
+   "ahora": 6900
+  },
+  {
+   "id": 403,
+   "nombre": "Clavo Oxidado Jack",
+   "antes": 14900,
+   "ahora": 9900
+  },
+  {
+   "id": 264,
+   "nombre": "Ramazzotti",
+   "antes": 5600,
+   "ahora": 6500
+  },
+  {
+   "id": 266,
+   "nombre": "Ramazzotti Violetto",
+   "antes": 5600,
+   "ahora": 6500
+  },
+  {
+   "id": 489,
+   "nombre": "Mojito Jagermeister",
+   "antes": 11900,
+   "ahora": 7900
+  },
+  {
+   "id": 225,
+   "nombre": "Trilogia Empanada Queso",
+   "antes": 3300,
+   "ahora": 3900
+  },
+  {
+   "id": 224,
+   "nombre": "Trilogia Empanadas Camaron Queso",
+   "antes": 3900,
+   "ahora": 4500
+  },
+  {
+   "id": 223,
+   "nombre": "Trilogia Empanadas Mechada Queso",
+   "antes": 3900,
+   "ahora": 4500
+  },
+  {
+   "id": 228,
+   "nombre": "Amaretto Sour Nacional",
+   "antes": 3900,
+   "ahora": 4900
+  },
+  {
+   "id": 227,
+   "nombre": "Mango Sour",
+   "antes": 4900,
+   "ahora": 5400
+  },
+  {
+   "id": 226,
+   "nombre": "Pisco Sour",
+   "antes": 4400,
+   "ahora": 4900
+  }
+ ]
+}
