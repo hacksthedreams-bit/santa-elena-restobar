@@ -10,6 +10,7 @@ const GROUPS = [
   { id: 'destilados', name: 'Destilados', cats: [34, 46, 55], photo: '267.webp' },
   { id: 'sin-alcohol', name: 'Sin alcohol', cats: [58, 54], photo: '429.webp' },
 ];
+const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const $ = (s) => document.querySelector(s),
   money = (n) =>
     new Intl.NumberFormat('es-CL', {
@@ -42,6 +43,20 @@ let menu,
   detailId = null,
   toastTimer;
 const WA_NUMBER = '56967119121';
+// Categorías con alcohol (Ley 19.925): llevan advertencia y el pedido exige declarar mayoría de edad.
+const ALCOHOL_CATS = new Set([34, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 51, 55, 61]);
+const isAlcohol = (p) => ALCOHOL_CATS.has(p.productCategoryId) && !/0°|sin alcohol/i.test(p.name);
+// Frases del reglamento de advertencias de bebidas alcohólicas.
+const WARNINGS = {
+  cocteles: 'El consumo nocivo de alcohol daña tu salud.',
+  cervezas: 'Todo consumo de alcohol limita la capacidad de conducir.',
+  vinos: 'Todo consumo de alcohol es dañino durante el embarazo.',
+  destilados: 'El consumo de alcohol en menores de 18 años se encuentra prohibido.',
+};
+const alcoholWarning = (list, group) =>
+  list.some(isAlcohol)
+    ? `<div class="alcohol-warning" role="note"><strong>Advertencia</strong><span>${WARNINGS[group] || WARNINGS.cocteles}</span></div>`
+    : '';
 const waLink = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
 const dialog = $('#product-dialog'),
   catNames = {
@@ -78,6 +93,8 @@ const labels = {
   ambient: 'Ambientación digital',
   reference: 'Presentación referencial',
 };
+// Las fotos hechas o editadas con IA se declaran siempre, además de la marca que ya traen.
+const imageLabel = (p) => (p.aiGenerated && imageKind(p) !== 'uploaded' ? 'Imagen generada con IA' : labels[imageKind(p)]);
 // Las listas usan una copia liviana (assets/sm/); si no existe, se vuelve a la imagen completa.
 // Solo en la versión estática: el Worker privado no incluye las miniaturas para no engordar el artefacto.
 const thumb = (s) => (STATIC_MODE && /^assets\/[^/]+\.webp$/.test(s) ? s.replace('assets/', 'assets/sm/') : s);
@@ -93,11 +110,11 @@ function media(p, detail = false) {
   const kind = imageKind(p),
     src = photo(p),
     shown = detail ? src : thumb(src),
-    label = labels[kind];
-  return `<div class="${detail ? 'detail-photo-wrapper' : 'product-media'}${p.brandBottle && kind === 'manufacturer' ? ' brand-bottle' : ''}"><img class="${detail ? 'detail-photo' : 'product-photo'}" src="${esc(shown)}"${shown !== src ? ` data-full="${esc(src)}"` : ''} alt="${esc(kind === 'category' ? 'Referencia visual de ' + groupFor(p).name : p.name)}" width="800" height="1000" ${detail ? '' : 'loading="lazy" decoding="async"'}>${label ? `<span class="image-label">${label}</span>` : ''}</div>`;
+    label = imageLabel(p);
+  return `<div class="${detail ? 'detail-photo-wrapper' : 'product-media'}${p.brandBottle && kind === 'manufacturer' ? ' brand-bottle' : ''}">${detail ? '<button type="button" class="detail-zoom" data-zoom aria-label="Ver la foto en grande">' : ''}<img class="${detail ? 'detail-photo' : 'product-photo'}" src="${esc(shown)}"${shown !== src ? ` data-full="${esc(src)}"` : ''} alt="${esc(kind === 'category' ? 'Referencia visual de ' + groupFor(p).name : p.name)}" width="800" height="1000" ${detail ? '' : 'loading="lazy" decoding="async"'}>${detail ? `<span class="zoom-badge">${icon('zoom')}</span></button>` : ''}${label ? `<span class="image-label">${label}</span>` : ''}</div>`;
 }
 function productCard(p) {
-  return `<article class="product${available(p) ? '' : ' unavailable'}" data-product="${p.id}">${media(p)}<div class="product-body"><button class="heart-button" data-save="${p.id}" aria-pressed="${saved.has(p.id)}" aria-label="${saved.has(p.id) ? 'Quitar de' : 'Guardar en'} mis favoritos: ${esc(p.name)}">${saved.has(p.id) ? '♥' : '♡'}</button><div class="product-meta"><span>${esc(catLabel(p.productCategoryId))}</span>${available(p) ? '' : '<span class="sold-out">Sin stock</span>'}</div><h4>${esc(p.name)}</h4><p>${esc(p.displayDescription)}</p><div class="product-bottom"><span class="product-price${p.price > 0 ? '' : ' unconfirmed'}">${p.price > 0 ? money(p.price) : 'Precio por confirmar'}</span><div class="product-actions"><button class="detail-button" data-open="${p.id}" aria-label="Ver detalle de ${esc(p.name)}">Ver detalle <span aria-hidden="true">↗</span></button>${addControl(p)}</div></div></div></article>`;
+  return `<article class="product${available(p) ? '' : ' unavailable'}" data-product="${p.id}">${media(p)}<div class="product-body"><button class="heart-button" data-save="${p.id}" aria-pressed="${saved.has(p.id)}" aria-label="${saved.has(p.id) ? 'Quitar de' : 'Guardar en'} mis favoritos: ${esc(p.name)}">${icon('heart')}</button><div class="product-meta"><span>${esc(catLabel(p.productCategoryId))}</span>${available(p) ? '' : '<span class="sold-out">Sin stock</span>'}</div><h4>${esc(p.name)}</h4><p>${esc(p.displayDescription)}</p><div class="product-bottom"><span class="product-price${p.price > 0 ? '' : ' unconfirmed'}">${p.price > 0 ? money(p.price) : 'Precio por confirmar'}</span><div class="product-actions"><button class="detail-button" data-open="${p.id}" aria-label="Ver detalle de ${esc(p.name)}">Ver detalle ${icon('arrow')}</button>${addControl(p)}</div></div></div></article>`;
 }
 function matches(p) {
   return norm(state.q)
@@ -225,9 +242,9 @@ function categoryCount(g) {
 function buildNav() {
   const all = [
     { id: 'all', name: 'Toda la carta', chip: 'Todo', photo: '472.webp' },
-    { id: 'favoritos', name: 'Favoritos de la casa', chip: '★ Favoritos', photo: '426.webp' },
+    { id: 'favoritos', name: 'Favoritos de la casa', chip: 'Favoritos', icon: 'star', photo: '426.webp' },
     ...GROUPS,
-    { id: 'guardados', name: 'Mis favoritos', chip: '♥ Guardados', photo: '235.webp' },
+    { id: 'guardados', name: 'Mis favoritos', chip: 'Guardados', icon: 'heart', photo: 'ambient-food-425.webp' },
   ];
   $('#category-nav').innerHTML = all
     .map((g) => {
@@ -238,7 +255,7 @@ function buildNav() {
   $('#category-chips').innerHTML = all
     .map(
       (g) =>
-        `<button class="chip" data-category="${g.id}" aria-pressed="${state.category === g.id}" aria-label="${g.name}: ${categoryCount(g)} ${g.id === 'guardados' ? 'guardados' : 'productos'}">${g.chip || g.name}<small aria-hidden="true">${categoryCount(g)}</small></button>`,
+        `<button class="chip" data-category="${g.id}" aria-pressed="${state.category === g.id}" aria-label="${g.name}: ${categoryCount(g)} ${g.id === 'guardados' ? 'guardados' : 'productos'}">${icon(g.icon || g.id)}${g.chip || g.name}<small aria-hidden="true">${categoryCount(g)}</small></button>`,
     )
     .join('');
 }
@@ -272,9 +289,8 @@ function subNav() {
       : '';
 }
 function renderFeatured() {
-  $('#featured-products').innerHTML = serverState.featured
-    .map((id) => productMap.get(id))
-    .filter(Boolean)
+  const picks = serverState.featured.map((id) => productMap.get(id)).filter(Boolean);
+  $('#featured-products').innerHTML = alcoholWarning(picks) + picks
     // Bajo el h2 de la sección, el nombre de cada ficha es un h3 (sin saltar niveles).
     .map((p) => productCard(p).replace('<h4>', '<h4 aria-level="3">'))
     .join('');
@@ -302,13 +318,13 @@ function render() {
     return;
   }
   if (['favoritos', 'guardados'].includes(state.category)) {
-    box.innerHTML = `<section class="product-group"><div class="group-heading"><h3>${categoryTitle()}<small>${list.length}</small></h3></div><div class="product-grid">${list.map(productCard).join('')}</div></section>`;
+    box.innerHTML = `<section class="product-group"><div class="group-heading"><h3>${categoryTitle()}<small>${list.length}</small></h3></div>${alcoholWarning(list)}<div class="product-grid">${list.map(productCard).join('')}</div></section>`;
     return;
   }
   box.innerHTML = GROUPS.map((g) => {
     const ps = list.filter((p) => g.cats.includes(p.productCategoryId));
     return ps.length
-      ? `<section class="product-group" aria-labelledby="group-${g.id}"><div class="group-heading"><h3 id="group-${g.id}">${g.name}<small>${ps.length}</small></h3></div><div class="product-grid">${ps.map(productCard).join('')}</div></section>`
+      ? `<section class="product-group" aria-labelledby="group-${g.id}"><div class="group-heading"><h3 id="group-${g.id}">${icon(g.id)}${g.name}<small>${ps.length}</small></h3></div>${alcoholWarning(ps, g.id)}<div class="product-grid">${ps.map(productCard).join('')}</div></section>`
       : '';
   }).join('');
 }
@@ -343,7 +359,9 @@ function optionGroups(p) {
 }
 function detailHTML(p) {
   const kind = imageKind(p),
-    disclosure =
+    disclosure = p.aiGenerated && kind !== 'uploaded'
+      ? 'Imagen generada o editada con inteligencia artificial. Es referencial: la presentación real puede variar.'
+      :
       kind === 'illustrative'
         ? 'Imagen ilustrativa creada para esta demo. La presentación puede variar; los ingredientes y acompañamientos incluidos son únicamente los que confirma la descripción del restaurante.'
         : kind === 'ambient'
@@ -355,7 +373,7 @@ function detailHTML(p) {
               : kind === 'manufacturer'
                 ? 'Imagen de referencia del producto. El servicio y la añada se confirman con el equipo.'
                 : '';
-  return `${media(p, true)}<div class="detail-inner"><div class="eyebrow">${esc(groupFor(p).name)} · ${esc(catLabel(p.productCategoryId))}</div><h2 id="detail-name">${esc(p.name)}</h2><div class="detail-pricebar"><span class="detail-price">${p.price > 0 ? money(p.price) : 'Precio por confirmar'}</span>${available(p) ? '' : '<span class="sold-out badge">Sin stock</span>'}</div><p class="description">${esc(p.displayDescription)}</p>${p.descriptionKind === 'name' ? '<p class="photo-disclosure">La carta no detalla una receta completa para este producto. Consulta ingredientes con el equipo.</p>' : ''}${p.descriptionSource ? `<p class="photo-disclosure">Nota del fabricante: <a href="${esc(p.descriptionSource)}" target="_blank" rel="noopener noreferrer">ver referencia ↗</a></p>` : ''}${optionGroups(p)}${disclosure ? `<aside class="image-note"><strong>Sobre la imagen</strong><p>${disclosure}</p></aside>` : ''}<p class="detail-meta">${p.price > 0 ? 'Precio publicado en pesos chilenos.' : 'La fuente registra $0. Consulta el precio antes de pedir.'}</p><button class="favorite-in-detail" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${saved.has(p.id) ? '♥ Guardado en' : '♡ Guardar en'} mis favoritos</button><div class="detail-sticky">${addControl(p, true)}<a class="button secondary" href="${esc(waLink(`Hola Santa Elena Restobar 👋 Vengo desde la carta digital y quisiera consultar por: ${p.name}.`))}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a></div></div>`;
+  return `${media(p, true)}<div class="detail-inner"><div class="eyebrow">${esc(groupFor(p).name)} · ${esc(catLabel(p.productCategoryId))}</div><h2 id="detail-name">${esc(p.name)}</h2><div class="detail-pricebar"><span class="detail-price">${p.price > 0 ? money(p.price) : 'Precio por confirmar'}</span>${available(p) ? '' : '<span class="sold-out badge">Sin stock</span>'}</div>${alcoholWarning([p], groupFor(p).id)}<p class="description">${esc(p.displayDescription)}</p>${p.descriptionKind === 'name' ? '<p class="photo-disclosure">La carta no detalla una receta completa para este producto. Consulta ingredientes con el equipo.</p>' : ''}${p.descriptionSource ? `<p class="photo-disclosure">Nota del fabricante: <a href="${esc(p.descriptionSource)}" target="_blank" rel="noopener noreferrer">ver referencia ${icon('arrow')}</a></p>` : ''}${optionGroups(p)}${disclosure ? `<aside class="image-note"><strong>Sobre la imagen</strong><p>${disclosure}</p></aside>` : ''}<p class="detail-meta">${p.price > 0 ? 'Precio publicado en pesos chilenos.' : 'La fuente registra $0. Consulta el precio antes de pedir.'}</p><button class="favorite-in-detail" data-save="${p.id}" aria-pressed="${saved.has(p.id)}">${icon('heart')}<span>${saved.has(p.id) ? 'Guardado en' : 'Guardar en'} mis favoritos</span></button><div class="detail-sticky">${addControl(p, true)}<a class="button secondary" href="${esc(waLink(`Hola Santa Elena Restobar 👋 Vengo desde la carta digital y quisiera consultar por: ${p.name}.`))}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ${icon('arrow')}</a></div></div>`;
 }
 function showProduct(id, push = true) {
   const p = productMap.get(+id);
@@ -405,7 +423,7 @@ function toggleSave(id) {
   if (dialog.open && detailId === id) {
     const b = $('#detail-content [data-save]');
     b.setAttribute('aria-pressed', String(saved.has(id)));
-    b.textContent = saved.has(id) ? '♥ Guardado en mis favoritos' : '♡ Guardar en mis favoritos';
+    b.querySelector('span').textContent = `${saved.has(id) ? 'Guardado en' : 'Guardar en'} mis favoritos`;
   }
   if (!dialog.open) $(focusRoot + ' [data-save="' + id + '"]')?.focus({ preventScroll: true });
   notify(saved.has(id) ? 'Guardado en tus favoritos' : 'Producto eliminado de tus favoritos');
@@ -702,7 +720,7 @@ function loadCart() {
   } catch {}
 }
 function stepperHTML(p, q) {
-  return `<div class="stepper" role="group" aria-label="Cantidad de ${esc(p.name.trim())}"><button type="button" data-dec="${p.id}" aria-label="Quitar uno">−</button><output>${q}</output><button type="button" data-inc="${p.id}" aria-label="Agregar uno">+</button></div>`;
+  return `<div class="stepper" role="group" aria-label="Cantidad de ${esc(p.name.trim())}"><button type="button" data-dec="${p.id}" aria-label="Quitar uno">${icon('minus')}</button><output>${q}</output><button type="button" data-inc="${p.id}" aria-label="Agregar uno">${icon('plus')}</button></div>`;
 }
 function addControl(p, big = false) {
   if (!canOrder(p)) return '';
@@ -710,7 +728,7 @@ function addControl(p, big = false) {
   return `<div class="add-wrap${big ? ' big' : ''}" data-addwrap="${p.id}">${
     q
       ? stepperHTML(p, q)
-      : `<button type="button" class="add-button" data-add="${p.id}" aria-label="Agregar ${esc(p.name.trim())} a mi pedido">+ Agregar</button>`
+      : `<button type="button" class="add-button" data-add="${p.id}" aria-label="Agregar ${esc(p.name.trim())} a mi pedido">${icon('plus')}Agregar</button>`
   }</div>`;
 }
 function refreshAddControls(id) {
@@ -723,6 +741,19 @@ function refreshAddControls(id) {
     w.replaceWith(next);
     if (had) (next.querySelector('[data-inc]') || next.querySelector('button'))?.focus();
   });
+}
+const needsAge = () => cartLines().some(({ p }) => canOrder(p) && isAlcohol(p));
+const canSend = () => cartTotals().count > 0 && (!needsAge() || $('#age-ok').checked);
+function syncSend() {
+  const send = $('#cart-send'),
+    ok = canSend();
+  $('#cart-alcohol').hidden = !needsAge();
+  send.href = ok ? waLink(cartMessage()) : '#';
+  send.setAttribute('aria-disabled', String(!ok));
+  if (ok) {
+    $('#age-error').hidden = true;
+    $('#age-label').classList.remove('is-missing');
+  }
 }
 const cartLines = () => [...cart].map(([id, q]) => ({ p: productMap.get(id), q })).filter((x) => x.p);
 function cartTotals() {
@@ -748,6 +779,7 @@ function cartMessage() {
     '',
     `Total referencial: ${money(total)}`,
     ...(note ? [`Comentarios: ${note}`] : []),
+    ...(needsAge() ? ['Declaro ser mayor de 18 años (el pedido incluye alcohol).'] : []),
     '',
     '¿Me confirman disponibilidad? ¡Gracias!',
   ].join('\n');
@@ -771,16 +803,14 @@ function renderCart() {
     .map(({ p, q }) => {
       const ok = canOrder(p),
         src = thumb(photo(p));
-      return `<li class="cart-item${ok ? '' : ' is-off'}"><img src="${esc(src)}"${src !== photo(p) ? ` data-full="${esc(photo(p))}"` : ''} alt="" width="64" height="64" loading="lazy"><div class="cart-item-info"><strong>${esc(p.name.replace(/\s+/g, ' ').trim())}</strong><span>${ok ? money(p.price) + ' c/u' : 'No disponible por ahora'}</span></div>${ok ? stepperHTML(p, q) : ''}<button type="button" class="cart-remove" data-remove="${p.id}" aria-label="Quitar ${esc(p.name.trim())} del pedido">×</button></li>`;
+      return `<li class="cart-item${ok ? '' : ' is-off'}"><img src="${esc(src)}"${src !== photo(p) ? ` data-full="${esc(photo(p))}"` : ''} alt="" width="64" height="64" loading="lazy"><div class="cart-item-info"><strong>${esc(p.name.replace(/\s+/g, ' ').trim())}</strong><span>${ok ? money(p.price) + ' c/u' : 'No disponible por ahora'}</span></div>${ok ? stepperHTML(p, q) : ''}<button type="button" class="cart-remove" data-remove="${p.id}" aria-label="Quitar ${esc(p.name.trim())} del pedido">${icon('close')}</button></li>`;
     })
     .join('');
   $('#cart-empty').hidden = lines.length > 0;
   $('#cart-body').hidden = !lines.length;
   $('#cart-total').textContent = money(total);
   $('#cart-count-label').textContent = `${count} ${count === 1 ? 'producto' : 'productos'}`;
-  const send = $('#cart-send');
-  send.href = count ? waLink(cartMessage()) : '#';
-  send.setAttribute('aria-disabled', String(!count));
+  syncSend();
   if (key) ($(`#cart-list [data-${key[0]}="${key[1]}"]`) || $('#cart-dialog .dialog-close'))?.focus();
 }
 function setQty(id, q, announce = false) {
@@ -837,13 +867,29 @@ function cartClick(e) {
 }
 $('#cart-note').addEventListener('input', (e) => {
   cartNote = e.target.value;
-  $('#cart-send').href = cartTotals().count ? waLink(cartMessage()) : '#';
+  syncSend();
 });
 cartDialog.addEventListener('click', (e) => {
   if (e.target === cartDialog) cartDialog.close();
 });
+$('#age-ok').addEventListener('change', syncSend);
 $('#cart-send').addEventListener('click', (e) => {
-  if (!cartTotals().count) e.preventDefault();
+  if (canSend()) return;
+  e.preventDefault();
+  if (needsAge() && !$('#age-ok').checked) {
+    $('#age-error').hidden = false;
+    $('#age-label').classList.add('is-missing');
+    $('#age-ok').focus();
+  }
+});
+// El mapa de Google se carga solo si la persona lo pide.
+$('#load-map')?.addEventListener('click', () => {
+  const frame = document.createElement('iframe');
+  frame.title = 'Ubicación indicada por Santa Elena Restobar en Batuco';
+  frame.src = 'https://maps.google.com/maps?q=-33.2325396,-70.7709506&z=16&output=embed';
+  frame.referrerPolicy = 'no-referrer-when-downgrade';
+  $('#map-consent').replaceWith(frame);
+  frame.focus();
 });
 
 // ── Galería de la carta ────────────────────────────────────────────────────
@@ -911,7 +957,8 @@ rsSend.addEventListener('click', (e) => {
 $('#rs-date').min = rsToday();
 updateReserve();
 
-const GALLERY_IDS =[426, 235, 253, 265, 362, 400, 242, 244, 261, 254, 249, 239];
+// Solo comida y bebidas sin alcohol: la galería es una pieza promocional.
+const GALLERY_IDS = [425, 362, 429, 363, 196, 213, 431, 206, 475, 432, 200, 430];
 function renderGallery() {
   const track = $('#gallery-track');
   if (!track) return;
@@ -920,7 +967,7 @@ function renderGallery() {
     .map((p) => {
       const src = photo(p),
         t = thumb(src);
-      return `<button type="button" class="gallery-tile" data-open="${p.id}" aria-label="Ver ${esc(p.name.trim())}"><img src="${esc(t)}"${t !== src ? ` data-full="${esc(src)}"` : ''} alt="${esc(p.name.trim())}" width="560" height="700" loading="lazy" decoding="async"><span>${esc(p.name.trim())}</span></button>`;
+      return `<button type="button" class="gallery-tile" data-open="${p.id}" aria-label="Ver ${esc(p.name.trim())}"><img src="${esc(t)}"${t !== src ? ` data-full="${esc(src)}"` : ''} alt="${esc(p.name.trim())}" width="560" height="700" loading="lazy" decoding="async"><span>${esc(p.name.trim())}${imageLabel(p) ? `<small>${imageLabel(p)}</small>` : ''}</span></button>`;
     })
     .join('');
 }
@@ -1012,6 +1059,10 @@ setInterval(clock, 1000);
     ]);
     if (!mr.ok) throw Error('menu');
     menu = await mr.json();
+    for (const p of menu.products) {
+      p.sourceName = p.name;
+      p.name = (p.displayName || p.name).replace(/\s+/g, ' ').trim();
+    }
     if (sr?.ok) serverState = await sr.json();
     if (session?.ok && (await session.json()).canManage) $('#admin-link').hidden = false;
     categories = new Map(menu.categories.map((c) => [c.id, c]));
@@ -1022,7 +1073,8 @@ setInterval(clock, 1000);
         searchText: norm(
           [
             p.name,
-            p.name.replace(/souvignon/gi, 'Sauvignon'),
+            p.sourceName,
+            p.sourceName.replace(/souvignon/gi, 'Sauvignon'),
             p.displayDescription,
             catLabel(p.productCategoryId),
             groupFor(p)?.name,
@@ -1048,24 +1100,24 @@ setInterval(clock, 1000);
     hours();
     // Al cargar la tipografía cambian los anchos: se vuelve a centrar la categoría activa.
     document.fonts?.ready.then(() => centerActiveChip(true));
-    const hp = productMap.get(472);
+    const hp = productMap.get(425);
     if (hp) {
       $('#hero-photo').src = photo(hp);
       $('#hero-photo').alt =
-        'Tabla La Segunda · ' +
+        'Tabla La Picadera · ' +
         (imageKind(hp) === 'published'
           ? 'Imagen de la carta'
           : 'Ambientación digital de la imagen de carta');
       // La etiqueta visible identifica imágenes ilustrativas o ambientadas, igual que en las fichas.
-      const heroLabel = labels[imageKind(hp)];
+      const heroLabel = imageLabel(hp);
       $('#hero-label').textContent = heroLabel || '';
       $('#hero-label').hidden = !heroLabel;
       $('#hero-price').textContent = hp.price > 0 ? money(hp.price) : 'Precio por confirmar';
       $('#hero-price').hidden = false;
     }
     for (const [sel, id] of [
-      ['#hero-side-a', 235],
-      ['#hero-side-b', 426],
+      ['#hero-side-a', 362],
+      ['#hero-side-b', 196],
     ]) {
       const sp = productMap.get(id);
       if (sp && $(sel)) {
@@ -1103,6 +1155,6 @@ setInterval(clock, 1000);
     $('#result-count').textContent = 'No se pudo cargar la carta';
     $('#menu-content').setAttribute('aria-busy', 'false');
     $('#menu-content').innerHTML =
-      '<div class="empty"><h3>NO SE PUDO CARGAR LA CARTA</h3><p>Intenta recargar o consulta la carta de origen.</p><a class="button primary" href="https://menu.fu.do/boragourmet/qr-menu" target="_blank" rel="noopener noreferrer">Abrir carta de origen ↗</a></div>';
+      '<div class="empty"><h3>NO SE PUDO CARGAR LA CARTA</h3><p>Intenta recargar o consulta la carta de origen.</p><a class="button primary" href="https://menu.fu.do/boragourmet/qr-menu" target="_blank" rel="noopener noreferrer">Abrir carta de origen</a></div>';
   }
 })();
