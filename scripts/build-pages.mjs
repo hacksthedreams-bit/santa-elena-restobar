@@ -4,7 +4,7 @@
 // Con --domain se escribe el archivo CNAME y la base queda en la raíz del dominio, y se agregan
 // canonical, Open Graph y datos estructurados (JSON-LD) con la URL absoluta.
 // Con --public (requiere --domain) además se abre el sitio a buscadores: se quita noindex, robots.txt
-// permite rastrear, se crea sitemap.xml y el pie deja de decir "demostración".
+// permite rastrear y se crea sitemap.xml.
 // NO usar --public sin el visto bueno del restaurante.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -52,10 +52,7 @@ for (const name of ['style.css', 'upgrade.css', 'polish.css', 'cart.css', 'fx.cs
 // Modo estático: app.js no consulta /api y no sondea el servidor.
 replaceOnce('<meta name="robots"', '<meta name="se-static" content="1"><meta name="robots"');
 replaceOnce('<a id="admin-link" href="/admin" hidden>Administrar carta ↗</a>', '');
-replaceOnce(
-  'Vista privada de revisión',
-  'Demostración estática · el stock, los horarios y las fotos del panel no están activos',
-);
+replaceOnce('Vista privada de revisión', 'Consulta disponibilidad con el equipo');
 if (domain) {
   const site = `https://${domain}/`;
   const ld = {
@@ -86,7 +83,6 @@ if (domain) {
 }
 if (isPublic) {
   replaceOnce('<meta name="robots" content="noindex,nofollow,noarchive">', '<meta name="robots" content="index,follow">');
-  replaceOnce('Demostración estática · el stock, los horarios y las fotos del panel no están activos', 'Consulta disponibilidad con el equipo');
 }
 await fs.writeFile(path.join(OUT, 'index.html'), html);
 
