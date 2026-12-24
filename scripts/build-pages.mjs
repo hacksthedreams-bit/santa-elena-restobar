@@ -21,8 +21,9 @@ if (domain && !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+
   throw new Error('Dominio no válido: ' + domain);
 }
 const isPublic = process.argv.includes('--public');
-// La versión abierta al público exige la identificación legal completa (negocio.json).
-if (isPublic) {
+// La versión abierta al público exige la identificación legal completa (negocio.json),
+// salvo que se pida abrirla sin esos datos con --sin-datos-legales (las páginas legales los muestran como pendientes).
+if (isPublic && !process.argv.includes('--sin-datos-legales')) {
   const negocio = JSON.parse(await fs.readFile('negocio.json', 'utf8'));
   const faltan = ['razonSocial', 'rut', 'domicilioLegal', 'representanteLegal', 'correo'].filter((k) => !negocio[k]);
   if (negocio.preciosIncluyenIva !== true) faltan.push('preciosIncluyenIva');
